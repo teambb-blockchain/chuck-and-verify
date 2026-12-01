@@ -590,7 +590,7 @@ async function fetchTemperature(name, deployment) {
 // once per page; if it fails, steps just don't name anyone, and the next
 // lookup tries again.
 let directoryLoad = null;
-function loadDirectory() {
+export function loadDirectory() {
   if (!directoryLoad) {
     directoryLoad = fetch("/api/directory", { headers: { accept: "application/json" } })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("directory " + r.status))))
@@ -1368,7 +1368,8 @@ function renderRecord(record) {
   $("resultBody").replaceChildren(
     compactView(record, steps, checklist, verdict),
     verdictCard,
-    storySection(record),
+    // replaceChildren prints null as text; a batch with no demo story adds nothing.
+    storySection(record) || "",
     h(
       "div",
       { className: "result-columns full-record", id: "fullRecord" },

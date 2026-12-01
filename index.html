@@ -302,9 +302,16 @@
               <label for="custodyBatchId">Batch ID</label>
               <input id="custodyBatchId" maxlength="31" autocomplete="off" spellcheck="false">
             </div>
+            <p id="custodyWallet" class="muted custody-wallet" hidden></p>
             <div class="custody-split">
               <div class="custody-step">
                 <h3>Ship it</h3>
+                <div class="field">
+                  <label for="custodyToPick">Ship to</label>
+                  <select id="custodyToPick">
+                    <option value="">Choose a business</option>
+                  </select>
+                </div>
                 <div class="field">
                   <label for="custodyTo">Receiving wallet</label>
                   <input id="custodyTo" pattern="0x[0-9a-fA-F]{40}" autocomplete="off" spellcheck="false" placeholder="0x…">

@@ -12,7 +12,7 @@ import {
   ContractFunctionRevertedError
 } from "https://esm.sh/viem@2";
 import { abi } from "./abi.js";
-import { api } from "./session.js";
+import { api, fetchSession } from "./session.js";
 import { publishEncryptedForm } from "./ipfs.js";
 import {
   EXPLORER_BASE,
@@ -23,7 +23,7 @@ import {
   isUserRejection
 } from "./chain.js";
 import { refreshDashboard } from "./dashboard.js";
-import { viewBatchControl } from "./consumer.js";
+import { viewBatchControl, loadDirectory } from "./consumer.js";
 import { labelSheet } from "./qr.js";
 import { canonicalBatchId, isBatchId, BATCH_ID_HINT } from "./verify-core.js";
 
@@ -128,14 +128,75 @@ async function custody(button, run, status = custodyStatus, fallback = "This bat
   }
 }
 
+// --- Transfer addresses ----------------------------------------------------
+// Your own wallet is shown in its role (sender or receiver), and the receiver
+// can be chosen by business name from the portal directory. Either way, the
+// transfer is spelled out in a confirmation before the wallet opens.
+
+const custodyTo = $("custodyTo");
+const custodyToPick = $("custodyToPick");
+const businessLine = (b) => (b ? [b.name, b.city].filter(Boolean).join(" · ") : "");
+
+async function whoIs(address) {
+  const directory = await loadDirectory();
+  return directory.get(String(address || "").toLowerCase()) || null;
+}
+
+async function fillTransferAddresses() {
+  const [session, directory] = await Promise.all([fetchSession().catch(() => null), loadDirectory()]);
+  const me = session?.address ? session.address.toLowerCase() : "";
+  const line = $("custodyWallet");
+  if (me) {
+    const mine = directory.get(me);
+    line.textContent = "Your wallet: " + (mine ? businessLine(mine) + " · " : "") + me +
+      ". It sends when you ship and receives when you confirm a delivery.";
+  }
+  line.hidden = !me;
+  const partners = [...directory.values()].filter((b) => b.address.toLowerCase() !== me);
+  custodyToPick.replaceChildren(
+    new Option(partners.length ? "Choose a business" : "No businesses listed yet", ""),
+    ...partners.map((b) => new Option(businessLine(b) + (b.type ? " (" + b.type + ")" : ""), b.address))
+  );
+  custodyToPick.disabled = !partners.length;
+  syncPick();
+}
+
+// The picker follows the wallet field, so a pasted address shows its business.
+function syncPick() {
+  const typed = custodyTo.value.trim().toLowerCase();
+  const match = [...custodyToPick.options].find((o) => o.value && o.value.toLowerCase() === typed);
+  custodyToPick.value = match ? match.value : "";
+}
+
+custodyToPick.addEventListener("change", () => {
+  if (custodyToPick.value) custodyTo.value = custodyToPick.value;
+});
+custodyTo.addEventListener("input", syncPick);
+// Signing in happens after load, so fill in the wallet when the form is used.
+$("custodySection").addEventListener("focusin", () => {
+  if ($("custodyWallet").hidden) fillTransferAddresses();
+});
+fillTransferAddresses();
+
 $("recordShipment").onclick = () =>
   custody($("recordShipment"), async () => {
     const batch = batchIdFrom("custodyBatchId");
-    const to = $("custodyTo").value.trim();
-    if (!isAddress(to)) throw new Error("Enter the receiving wallet (0x followed by 40 characters).");
+    const to = custodyTo.value.trim();
+    if (!isAddress(to)) throw new Error("Choose a business, or enter the receiving wallet (0x followed by 40 characters).");
     const wallet = await walletOnDidLab();
     if (to.toLowerCase() === wallet.account.toLowerCase()) {
       throw new Error("Enter the wallet you're shipping to, not your own.");
+    }
+    const [from, receiver] = await Promise.all([whoIs(wallet.account), whoIs(to)]);
+    const ok = confirm(
+      "Ship " + batch.name + "?\n\n" +
+      "From your wallet: " + (businessLine(from) || "You") + "\n" + wallet.account.toLowerCase() + "\n\n" +
+      "To: " + (businessLine(receiver) || "A wallet not in the directory") + "\n" + to.toLowerCase() + "\n\n" +
+      "Check the receiving wallet. The batch stays yours until they confirm."
+    );
+    if (!ok) {
+      custodyStatus.textContent = "Cancelled. Nothing was recorded.";
+      return;
     }
     await send({
       ...wallet,
@@ -151,6 +212,16 @@ $("confirmReceipt").onclick = () =>
   custody($("confirmReceipt"), async () => {
     const batch = batchIdFrom("custodyBatchId");
     const wallet = await walletOnDidLab();
+    const me = await whoIs(wallet.account);
+    const ok = confirm(
+      "Confirm you received " + batch.name + "?\n\n" +
+      "Into your wallet: " + (businessLine(me) || "You") + "\n" + wallet.account.toLowerCase() + "\n\n" +
+      "The batch moves into your custody."
+    );
+    if (!ok) {
+      custodyStatus.textContent = "Cancelled. Nothing was recorded.";
+      return;
+    }
     await send({
       ...wallet,
       functionName: "confirmReceipt",
