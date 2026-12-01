@@ -10,27 +10,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Big+Shoulders+Display:wght@700;800&display=swap">
-  <link rel="stylesheet" href="/frontend/public/styles.css?v=74d1ba32a4">
+  <link rel="stylesheet" href="/frontend/public/styles.css?v=36eb4e1840">
   <!-- asset-versions:start -->
   <script type="importmap">
   {
     "imports": {
       "/frontend/public/abi.js": "/frontend/public/abi.js?v=aecf0ab437",
-      "/frontend/public/actions.js": "/frontend/public/actions.js?v=f6bb2a2b22",
+      "/frontend/public/actions.js": "/frontend/public/actions.js?v=ac2d415528",
       "/frontend/public/admin.js": "/frontend/public/admin.js?v=a1fdd8c467",
-      "/frontend/public/app.js": "/frontend/public/app.js?v=6e1df11cb6",
+      "/frontend/public/app.js": "/frontend/public/app.js?v=891fd868aa",
       "/frontend/public/chain.js": "/frontend/public/chain.js?v=9d94ac78ae",
-      "/frontend/public/consumer.js": "/frontend/public/consumer.js?v=f9530f87ff",
+      "/frontend/public/consumer.js": "/frontend/public/consumer.js?v=c1bb4b554a",
       "/frontend/public/dashboard.js": "/frontend/public/dashboard.js?v=5f030c5912",
       "/frontend/public/ipfs.js": "/frontend/public/ipfs.js?v=93f5458b4e",
-      "/frontend/public/qr.js": "/frontend/public/qr.js?v=c06e70fe6d",
+      "/frontend/public/qr.js": "/frontend/public/qr.js?v=ae3c1af0ce",
       "/frontend/public/registryAbi.js": "/frontend/public/registryAbi.js?v=3f9db4a2f2",
       "/frontend/public/routemap.js": "/frontend/public/routemap.js?v=330e53079e",
-      "/frontend/public/scan.js": "/frontend/public/scan.js?v=c8b46f3379",
+      "/frontend/public/scan.js": "/frontend/public/scan.js?v=c24089cf8f",
       "/frontend/public/session.js": "/frontend/public/session.js?v=01e4d8c8e0",
       "/frontend/public/slides.js": "/frontend/public/slides.js?v=7a84acb1e9",
       "/frontend/public/temperatureAbi.js": "/frontend/public/temperatureAbi.js?v=6fc02b936d",
-      "/frontend/public/verify-core.js": "/frontend/public/verify-core.js?v=30f234b828"
+      "/frontend/public/verify-core.js": "/frontend/public/verify-core.js?v=f6d94891d7",
+      "/frontend/public/workScan.js": "/frontend/public/workScan.js?v=8afe63bfa4"
     }
   }
   </script>
@@ -276,7 +277,12 @@
             <div class="field-row">
               <div class="field">
                 <label for="inspectBatchId">Batch ID</label>
-                <input id="inspectBatchId" placeholder="Batch ID" maxlength="31" autocomplete="off" spellcheck="false">
+                <div class="id-scan">
+                  <input id="inspectBatchId" placeholder="Batch ID" autocomplete="off" spellcheck="false">
+                  <button type="button" class="id-scan-btn" data-scan-for="inspectBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="inspectResult">Result</label>
@@ -300,7 +306,12 @@
             <h2 id="custody-heading">Move a batch</h2>
             <div class="field">
               <label for="custodyBatchId">Batch ID</label>
-              <input id="custodyBatchId" maxlength="31" autocomplete="off" spellcheck="false">
+              <div class="id-scan">
+                <input id="custodyBatchId" autocomplete="off" spellcheck="false">
+                <button type="button" class="id-scan-btn" data-scan-for="custodyBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                </button>
+              </div>
             </div>
             <p id="custodyWallet" class="muted custody-wallet" hidden></p>
             <div class="custody-split">
@@ -346,7 +357,12 @@
             <div class="field-row">
               <div class="field">
                 <label for="splitBatchId">Batch ID</label>
-                <input id="splitBatchId" maxlength="31" autocomplete="off" spellcheck="false">
+                <div class="id-scan">
+                  <input id="splitBatchId" autocomplete="off" spellcheck="false">
+                  <button type="button" class="id-scan-btn" data-scan-for="splitBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="splitCount">Number of lots</label>
@@ -373,7 +389,12 @@
             <div class="field-row">
               <div class="field">
                 <label for="recallBatchId">Batch ID</label>
-                <input id="recallBatchId" maxlength="31" autocomplete="off" spellcheck="false">
+                <div class="id-scan">
+                  <input id="recallBatchId" autocomplete="off" spellcheck="false">
+                  <button type="button" class="id-scan-btn" data-scan-for="recallBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="recallClass">Class</label>
@@ -696,6 +717,6 @@
     </footer>
   </div>
 
-  <script type="module" src="/frontend/public/app.js?v=6e1df11cb6"></script>
+  <script type="module" src="/frontend/public/app.js?v=891fd868aa"></script>
 </body>
 </html>

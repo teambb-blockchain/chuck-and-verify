@@ -146,6 +146,25 @@ select {
 
 .form-file { margin-top: var(--space-1); }
 
+/* Batch ID field with a scan button (workScan.js). */
+.id-scan { display: flex; gap: 8px; align-items: stretch; }
+.id-scan input { flex: 1 1 auto; min-width: 0; }
+.id-scan-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.id-scan-btn[hidden] { display: none; }
+.id-scan-btn:hover { border-color: var(--brand); color: var(--brand); }
+.id-scan-btn:focus-visible { outline: none; border-color: var(--brand); box-shadow: var(--focus-ring); }
+
 input:disabled {
   background: var(--bg);
   color: var(--muted);

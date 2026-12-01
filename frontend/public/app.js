@@ -19,7 +19,7 @@ import { loadAdmin } from "./admin.js";
 import { renderForSession, refreshDashboard } from "./dashboard.js";
 import "./actions.js";
 import { route, syncWork, viewBatchControl, earlierUseOf } from "./consumer.js";
-import { canonicalBatchId, isBatchId, BATCH_ID_HINT, earlierUseMessage } from "./verify-core.js";
+import { batchFromScan, canonicalBatchId, isBatchId, BATCH_ID_HINT, earlierUseMessage } from "./verify-core.js";
 import {
   gatewayUrlForCid,
   publishEncryptedForm
@@ -646,7 +646,7 @@ inspectButton.onclick = async () => {
       throw new Error("Switch your wallet to DIDLab.");
     }
 
-    const batchName = canonicalBatchId(document.getElementById("inspectBatchId").value);
+    const batchName = batchFromScan(document.getElementById("inspectBatchId").value);
     if (!isBatchId(batchName)) {
       throw new Error(BATCH_ID_HINT);
     }

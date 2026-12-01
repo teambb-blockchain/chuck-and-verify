@@ -25,7 +25,8 @@ import {
 import { refreshDashboard } from "./dashboard.js";
 import { viewBatchControl, loadDirectory } from "./consumer.js";
 import { labelSheet } from "./qr.js";
-import { canonicalBatchId, isBatchId, BATCH_ID_HINT } from "./verify-core.js";
+import { batchFromScan, isBatchId, BATCH_ID_HINT } from "./verify-core.js";
+import "./workScan.js";
 
 const MAX_LOTS = 20; // BeefSupplyChain.MAX_LOTS
 const LOT_COUNT_HINT = `Split into 2 to ${MAX_LOTS} lots.`;
@@ -79,7 +80,8 @@ async function walletOnDidLab() {
 }
 
 function batchIdFrom(inputId) {
-  const name = canonicalBatchId($(inputId).value);
+  // A scanned label link that was never tidied still resolves to its ID.
+  const name = batchFromScan($(inputId).value);
   if (!isBatchId(name)) {
     throw new Error(BATCH_ID_HINT);
   }
