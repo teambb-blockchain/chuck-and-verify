@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { BrowserProvider, Contract, encodeBytes32String } from "ethers";
 import { Scissors, ExternalLink } from "lucide-react";
 import { provider } from "./lib/blockchain";
+import { canonicalBatchId, isBatchId, BATCH_ID_HINT } from "./lib/batchId";
 
 const CHAIN_ID = 252501;
 const CONTRACT = "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -107,14 +108,14 @@ export default function SplitLots({ portalUser, dashboardData }) {
     [rows]
   );
 
-  const name = batchId.trim();
+  const name = canonicalBatchId(batchId);
   const known = rows.find((r) => r.batchId === name);
   const isKnown = Boolean(known);
 
   // A batch's weight never changes. Use the dashboard's when it has the row,
   // otherwise read it from the chain once the ID stops changing.
   useEffect(() => {
-    if (!name || isKnown || byteLength(name) > 31) return;
+    if (!isBatchId(name) || isKnown) return;
     let active = true;
     const timer = setTimeout(async () => {
       try {
@@ -153,7 +154,7 @@ export default function SplitLots({ portalUser, dashboardData }) {
       if (!portalUser?.address) throw new Error("Sign in to the portal first.");
       if (!isCustodian) throw new Error("A CUSTODIAN portal role is required.");
       if (!orgCanSplit) throw new Error(NO_SPLIT_REASON[organization]);
-      if (!name || byteLength(name) > 31) throw new Error("Enter a batch or lot ID of up to 31 characters.");
+      if (!isBatchId(name)) throw new Error(BATCH_ID_HINT);
       if (!Number.isInteger(n) || n < 2 || n > MAX_LOTS) throw new Error(ERRORS.BadLotCount);
       if (byteLength(lotName(name, n)) > 31) throw new Error(ERRORS.LotNameTooLong);
       if (!equal && customParts.some((w) => !/^[1-9]\d*$/.test(w))) {

@@ -1,5 +1,6 @@
 
 const hre = require("hardhat");
+const { requireBatchId } = require("../server/batchId");
 
 const SUPPLY_CHAIN_ADDRESS =
   "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -17,7 +18,7 @@ async function main() {
     SUPPLY_CHAIN_ADDRESS
   );
 
-  const batchId = hre.ethers.encodeBytes32String("BEEF-001");
+  const batchId = hre.ethers.encodeBytes32String(requireBatchId("BEEF-001"));
   const weightLbs = 500;
   // Use-by date: USE_BY_DAYS from now (default 14). Fresh beef is usually
   // days to a few weeks; the contract caps it at two years.

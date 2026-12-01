@@ -6,7 +6,7 @@
 // Safari has none, so it falls back to jsQR, loaded only when a scan starts.
 // Video stays on the device: frames are decoded here and never sent anywhere.
 
-import { batchFromScan } from "./verify-core.js";
+import { batchFromScan, isBatchId } from "./verify-core.js";
 
 const SCAN_EVERY_MS = 150;
 
@@ -16,10 +16,7 @@ export function canScan() {
   return Boolean(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 }
 
-const validId = (id) => {
-  const bytes = new TextEncoder().encode(id).length;
-  return bytes > 0 && bytes <= 31;
-};
+const validId = isBatchId;
 
 async function makeDecoder() {
   if ("BarcodeDetector" in window) {

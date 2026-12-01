@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ethers } from "ethers";
+import { requireBatchId } from "./lib/batchId";
 import {
   Search, ShieldCheck, Package, Truck, ClipboardCheck,
   AlertTriangle, ExternalLink, Loader2
@@ -93,11 +94,8 @@ export default function VerifyProduct() {
     setHistoryError("");
 
     try {
-      const id = batchId.trim();
-
-      if (!id || ethers.toUtf8Bytes(id).length > 32) {
-        throw new Error("Enter a valid batch ID (maximum 32 bytes).");
-      }
+      const id = requireBatchId(batchId);
+      setBatchId(id);
 
       const contract = new ethers.Contract(CONTRACT, ABI, provider);
       const raw = await contract.getBatch(ethers.encodeBytes32String(id));

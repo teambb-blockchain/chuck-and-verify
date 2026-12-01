@@ -41,6 +41,9 @@ import {
   summarizeReadings,
   cToF,
   batchFromScan,
+  canonicalBatchId,
+  isBatchId,
+  BATCH_ID_HINT,
   routeStops,
   isPastUseBy,
   pickDeployment,
@@ -322,13 +325,10 @@ function setupSources() {
 
 // --- Lookup form ---------------------------------------------------------------
 
-function validId(name) {
-  const bytes = new TextEncoder().encode(name).length;
-  return bytes > 0 && bytes <= 31;
-}
+const validId = isBatchId;
 
 export function showBatch(name) {
-  const id = String(name || "").trim();
+  const id = canonicalBatchId(name);
   if (!id) return;
   const url = "/?batch=" + encodeURIComponent(id);
   if (location.pathname + location.search !== url) history.pushState(null, "", url);
@@ -352,7 +352,7 @@ function bindLookup(form, input, status) {
     const id = batchFromScan(input.value);
     if (id !== input.value.trim()) input.value = id;
     if (!validId(id)) {
-      if (status) status.textContent = "Enter the batch ID printed on the package label (up to 31 characters).";
+      if (status) status.textContent = "Enter the batch ID printed on the package label. " + BATCH_ID_HINT;
       input.focus();
       return;
     }
@@ -1504,7 +1504,12 @@ export function syncWork() {
 
 export async function route() {
   const params = new URLSearchParams(location.search);
-  const name = params.get("batch");
+  const raw = params.get("batch");
+  // A link may carry any spelling; open the batch's one written form (BSC-11).
+  const name = raw === null ? null : canonicalBatchId(raw);
+  if (name && name !== raw && validId(name)) {
+    history.replaceState(null, "", "/?batch=" + encodeURIComponent(name));
+  }
   const requested = !name ? params.get("page") : null;
   const page = requested && Object.hasOwn(PAGES, requested) ? requested : null;
   const result = $("resultView");

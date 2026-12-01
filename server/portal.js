@@ -16,6 +16,7 @@
 
 const { ROLES, ORGANIZATIONS, checkOrganization, normalizeAddress, listDirectory } = require("./db");
 const { batchesFrom } = require("./chainIndex");
+const { canonicalBatchId, isBatchId } = require("./batchId");
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS documents (
@@ -90,8 +91,10 @@ async function createPortal(db, auth, chainIndex) {
     if (!auth.can(user, KIND_PERMISSION[kind])) {
       throw Object.assign(new Error("Your role can't file this kind of form."), { status: 403 });
     }
-    const batchId = String(body.batchId || "").trim();
-    if (!batchId || Buffer.byteLength(batchId) > 31) throw badRequest("Batch ID is missing.");
+    // Same canonical form as the chain write, so a form can't file under a look-alike (BSC-11).
+    const batchId = canonicalBatchId(body.batchId);
+    if (!batchId) throw badRequest("Batch ID is missing.");
+    if (!isBatchId(batchId)) throw badRequest("Batch IDs use letters, numbers and hyphens, up to 31 characters.");
     const b = body.bundle || {};
     if (String(b.address || "").toLowerCase() !== user.address) {
       throw Object.assign(new Error("This form was published by a different wallet."), { status: 403 });

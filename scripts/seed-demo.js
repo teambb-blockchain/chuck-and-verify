@@ -52,6 +52,7 @@ const { BATCHES, PHOTOS } = require("./demo/batches");
 const { makePdf } = require("./lib/mini-pdf");
 const sensorLayout = require("./lib/sensor-summary");
 const { DEFAULTS } = require("../server/chainIndex");
+const { requireBatchId } = require("../server/batchId");
 
 const { ethers } = hre;
 const ROOT = path.join(__dirname, "..");
@@ -63,7 +64,8 @@ const FINAL_TEXT = { 1: "sold", 2: "consumed", 3: "disposed" };
 const ORG_LABEL = { processor: "Processor", fsis: "Inspector", storage: "Cold storage", carrier: "Carrier", distributor: "Distributor", retailer: "Grocery store", restaurant: "Restaurant" };
 
 const sha256 = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
-const id32 = (name) => ethers.encodeBytes32String(name);
+// Refuses a non-canonical demo ID instead of seeding a look-alike (BSC-11).
+const id32 = (name) => ethers.encodeBytes32String(requireBatchId(name));
 const business = (slug) => {
   const b = BUSINESSES.find((x) => x.slug === slug);
   if (!b) throw new Error("Unknown business in scripts/demo/batches.js: " + slug);

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { ethers } from "ethers";
 import { ShieldAlert, ExternalLink, Loader2, Download } from "lucide-react";
 import { publishEncryptedForm } from "./lib/ipfs";
+import { requireBatchId } from "./lib/batchId";
 
 const CHAIN_ID = 252501;
 const CONTRACT = "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -97,10 +98,8 @@ export default function Recalls({ portalUser, dashboardData }) {
       if (!isProcessor) throw new Error("A PROCESSOR portal role is required.");
       if (!window.ethereum) throw new Error("Install or enable MetaMask.");
 
-      const name = batchId.trim();
-      if (!name || ethers.toUtf8Bytes(name).length > 31) {
-        throw new Error("Enter a batch ID of up to 31 UTF-8 bytes.");
-      }
+      const name = requireBatchId(batchId);
+      setBatchId(name);
       if (!file || !(file.type === "application/pdf" ||
           file.name.toLowerCase().endsWith(".pdf"))) {
         throw new Error("Choose a recall notice PDF.");

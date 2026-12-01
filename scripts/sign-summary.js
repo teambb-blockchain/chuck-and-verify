@@ -29,6 +29,7 @@ const fs = require("fs");
 const path = require("path");
 const { ethers } = require("ethers");
 const layout = require("./lib/sensor-summary");
+const { requireBatchId } = require("../server/batchId");
 
 const VECTOR_PATH = path.join(__dirname, "lib", "sensor-summary.vector.json");
 
@@ -56,7 +57,7 @@ function requireValue(args, name) {
 
 function legFromLog(log) {
   return {
-    batchId: log.batchId ?? ethers.encodeBytes32String(String(log.batch)),
+    batchId: log.batchId ?? ethers.encodeBytes32String(requireBatchId(log.batch)),
     leg: log.leg,
     custodian: log.custodian,
     startTime: log.startTime,

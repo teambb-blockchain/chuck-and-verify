@@ -38,13 +38,76 @@ describe("verify-core", function () {
       const link = core.batchLink("BEEF-A1-001-L3", "https://teambb.didlab.org");
       expect(core.batchFromScan(link)).to.equal("BEEF-A1-001-L3");
       expect(core.batchFromScan("  " + link + "\n")).to.equal("BEEF-A1-001-L3");
-      expect(core.batchFromScan(core.batchLink("LOT 7&x", "http://localhost:3000"))).to.equal("LOT 7&x");
+      // Decoded intact, then folded to upper case; isBatchId refuses it later.
+      expect(core.batchFromScan(core.batchLink("LOT 7&x", "http://localhost:3000"))).to.equal("LOT 7&X");
+      expect(core.batchFromScan("https://teambb.didlab.org/?batch=beef-a1-001")).to.equal("BEEF-A1-001");
     });
 
-    it("takes a typed ID as typed and a link with no batch as empty", function () {
+    it("takes a typed ID in its canonical form and a link with no batch as empty", function () {
       expect(core.batchFromScan(" BEEF-A1-001 ")).to.equal("BEEF-A1-001");
+      expect(core.batchFromScan(" beef-a1-001 ")).to.equal("BEEF-A1-001");
       expect(core.batchFromScan("https://teambb.didlab.org/?page=about")).to.equal("");
       expect(core.batchFromScan("")).to.equal("");
+    });
+  });
+
+  describe("batch ID canonical form (BSC-11)", function () {
+    const server = require("../server/batchId");
+    const cases = [
+      ["BEEF-001", "BEEF-001", true],
+      ["beef-001", "BEEF-001", true],
+      ["  Beef-001\t", "BEEF-001", true],
+      ["BEEF‐001", "BEEF-001", true], // hyphen
+      ["BEEF‑001", "BEEF-001", true], // non-breaking hyphen
+      ["BEEF–001", "BEEF-001", true], // en dash
+      ["BEEF−001", "BEEF-001", true], // minus sign
+      ["ＢＥＥＦ－００１", "BEEF-001", true], // full-width
+      ["BEEF-TX-101-L1-L2", "BEEF-TX-101-L1-L2", true],
+      ["A".repeat(31), "A".repeat(31), true],
+      ["A".repeat(32), "A".repeat(32), false],
+      ["BEEF 001", "BEEF 001", false],
+      ["BEEF_001", "BEEF_001", false],
+      ["Café-1", "CAFÉ-1", false],
+      ["Café-1", "CAFÉ-1", false], // NFD folds to the same, still refused
+      ["-BEEF", "-BEEF", false],
+      ["", "", false],
+      [null, "", false],
+    ];
+
+    it("folds case, width and dash look-alikes and refuses anything else", function () {
+      for (const [input, canonical, valid] of cases) {
+        expect(core.canonicalBatchId(input), JSON.stringify(input)).to.equal(canonical);
+        expect(core.isBatchId(canonical), JSON.stringify(input)).to.equal(valid);
+      }
+    });
+
+    it("matches the server and scripts copy in server/batchId.js", function () {
+      for (const [input] of cases) {
+        const c = core.canonicalBatchId(input);
+        expect(server.canonicalBatchId(input), JSON.stringify(input)).to.equal(c);
+        expect(server.isBatchId(c), JSON.stringify(input)).to.equal(core.isBatchId(c));
+      }
+      expect(server.requireBatchId(" beef-001 ")).to.equal("BEEF-001");
+      expect(() => server.requireBatchId("BEEF 001")).to.throw(/letters, numbers and hyphens/);
+    });
+
+    it("matches the dashboard copy in frontend/dashboard/src/lib/batchId.js", async function () {
+      const file = path.join(__dirname, "..", "frontend", "dashboard", "src", "lib", "batchId.js");
+      const dash = await import("data:text/javascript;base64," + Buffer.from(fs.readFileSync(file, "utf8")).toString("base64"));
+      for (const [input] of cases) {
+        const c = core.canonicalBatchId(input);
+        expect(dash.canonicalBatchId(input), JSON.stringify(input)).to.equal(c);
+        expect(dash.isBatchId(c), JSON.stringify(input)).to.equal(core.isBatchId(c));
+      }
+      expect(dash.BATCH_ID_HINT).to.equal(core.BATCH_ID_HINT);
+    });
+
+    it("accepts every demo seed ID unchanged", function () {
+      const { BATCHES } = require("../scripts/demo/batches");
+      for (const { id } of BATCHES) {
+        expect(core.canonicalBatchId(id)).to.equal(id);
+        expect(core.isBatchId(id), id).to.equal(true);
+      }
     });
   });
 

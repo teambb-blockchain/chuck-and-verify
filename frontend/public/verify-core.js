@@ -80,6 +80,27 @@ export function shortHex(value, tail = 5) {
   return text.slice(0, 6) + "…" + text.slice(-tail);
 }
 
+// --- Batch IDs ---------------------------------------------------------------
+
+// A batch ID has one written form, so "beef-001", "ＢＥＥＦ-001" or a typographic
+// hyphen can't become a second batch beside BEEF-001 (BSC-11). The contract
+// compares raw bytes; this rule runs before every encode, on register and on
+// lookup. server/batchId.js mirrors it for the server and scripts.
+const DASHES = /[‐-―−﹘﹣－]/g;
+const BATCH_ID = /^[A-Z0-9][A-Z0-9-]{0,30}$/;
+
+export const BATCH_ID_HINT = "Batch IDs use letters, numbers and hyphens, up to 31 characters.";
+
+// Full-width letters fold to ASCII (NFKC), dash look-alikes become "-", and
+// case is folded to upper. Anything still outside the rule fails isBatchId.
+export function canonicalBatchId(text) {
+  return String(text ?? "").normalize("NFKC").trim().replace(DASHES, "-").toUpperCase();
+}
+
+export function isBatchId(name) {
+  return BATCH_ID.test(name);
+}
+
 // --- Batch links (QR labels) -------------------------------------------------
 
 // The link a batch's QR label carries. A label is just this link drawn as a
@@ -92,14 +113,15 @@ export function batchLink(name, origin) {
 
 // What the lookup box received: a typed batch ID, or a whole label link from
 // a handheld scanner (they type out what they read) or a paste. A link gives
-// up its `batch` value; anything else is taken as typed.
+// up its `batch` value; anything else is taken as typed. Either way the result
+// is the ID's canonical form (canonicalBatchId).
 export function batchFromScan(text) {
   const value = String(text || "").trim();
-  if (!/^https?:\/\//i.test(value)) return value;
+  if (!/^https?:\/\//i.test(value)) return canonicalBatchId(value);
   try {
-    return (new URL(value).searchParams.get("batch") || "").trim();
+    return canonicalBatchId(new URL(value).searchParams.get("batch") || "");
   } catch {
-    return value;
+    return canonicalBatchId(value);
   }
 }
 

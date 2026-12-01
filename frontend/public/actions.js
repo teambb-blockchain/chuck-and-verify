@@ -25,6 +25,7 @@ import {
 import { refreshDashboard } from "./dashboard.js";
 import { viewBatchControl } from "./consumer.js";
 import { labelSheet } from "./qr.js";
+import { canonicalBatchId, isBatchId, BATCH_ID_HINT } from "./verify-core.js";
 
 const MAX_LOTS = 20; // BeefSupplyChain.MAX_LOTS
 const LOT_COUNT_HINT = `Split into 2 to ${MAX_LOTS} lots.`;
@@ -78,9 +79,9 @@ async function walletOnDidLab() {
 }
 
 function batchIdFrom(inputId) {
-  const name = $(inputId).value.trim();
-  if (!name || new TextEncoder().encode(name).length > 31) {
-    throw new Error("Enter a batch ID (up to 31 characters).");
+  const name = canonicalBatchId($(inputId).value);
+  if (!isBatchId(name)) {
+    throw new Error(BATCH_ID_HINT);
   }
   return { name, id: stringToHex(name, { size: 32 }) };
 }

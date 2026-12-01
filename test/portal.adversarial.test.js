@@ -429,6 +429,21 @@ describe("Portal server — adversarial", function () {
       expect(row.documents[0]).to.not.have.property("sha256");
     });
 
+    it("FIXED BSC-11: files a form under the batch's canonical ID and refuses a malformed one", async function () {
+      const { cookie } = await signIn(inspectorWallet);
+      const lookAlike = await send("POST", "/api/documents", cookie, {
+        kind: "inspection", batchId: " bb‑t-1 ", bundle: { ...bundle(inspectorWallet, REPORT_SHA), cid: "QmLookAlike" },
+      });
+      expect(lookAlike.status).to.equal(200);
+      const row = (await dashboard(cookie)).views.INSPECTOR.rows.find((r) => r.batchId === "BB-T-1");
+      expect(row.documents.map((d) => d.cid)).to.include("QmLookAlike");
+
+      const malformed = await send("POST", "/api/documents", cookie, {
+        kind: "inspection", batchId: "BB T 1", bundle: bundle(inspectorWallet),
+      });
+      expect(malformed.status).to.equal(400);
+    });
+
     it("lets a wallet with no role request one, and shows it to admins only", async function () {
       const { cookie } = await signIn(newcomerWallet);
       const d = await dashboard(cookie);

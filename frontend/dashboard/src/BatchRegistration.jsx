@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BrowserProvider, Contract, encodeBytes32String } from "ethers";
 import { PackagePlus, FileUp, ExternalLink, Download } from "lucide-react";
 import { publishEncryptedForm } from "./lib/ipfs";
+import { requireBatchId } from "./lib/batchId";
 
 const CHAIN_ID = 252501;
 const CONTRACT_ADDRESS = "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -44,11 +45,9 @@ export default function BatchRegistration({ portalUser, dashboardData }) {
         throw new Error("Install MetaMask to register batches.");
       }
 
-      const name = batchId.trim();
-
-      if (!name || new TextEncoder().encode(name).length > 31) {
-        throw new Error("Batch ID must contain 1–31 UTF-8 bytes.");
-      }
+      // One written form per ID, so a look-alike can't become a second batch (BSC-11).
+      const name = requireBatchId(batchId);
+      setBatchId(name);
       if (/-L[0-9]+$/.test(name)) {
         throw new Error("This ID ending is reserved for split lots.");
       }

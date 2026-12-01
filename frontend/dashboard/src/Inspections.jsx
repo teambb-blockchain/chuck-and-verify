@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ethers } from "ethers";
 import { ClipboardCheck, FileText, ExternalLink, Download, Loader2, ShieldCheck } from "lucide-react";
 import { publishEncryptedForm } from "./lib/ipfs";
+import { requireBatchId } from "./lib/batchId";
 
 const CHAIN_ID = 252501;
 const CONTRACT = "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -84,10 +85,8 @@ export default function Inspections({ portalUser, dashboardData }) {
       if (!portalUser?.address) throw new Error("Sign in to the portal first.");
       if (!isInspector) throw new Error("An INSPECTOR portal role is required.");
       if (!window.ethereum) throw new Error("Install or enable MetaMask first.");
-      const name = batchId.trim();
-      if (!name || ethers.toUtf8Bytes(name).length > 31) {
-        throw new Error("Enter a batch ID of up to 31 UTF-8 bytes.");
-      }
+      const name = requireBatchId(batchId);
+      setBatchId(name);
       if (!file || !(file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"))) {
         throw new Error("Choose an inspection report PDF.");
       }

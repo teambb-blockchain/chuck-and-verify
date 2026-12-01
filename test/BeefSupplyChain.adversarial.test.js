@@ -7,6 +7,7 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
+const { requireBatchId } = require("../server/batchId");
 
 describe("BeefSupplyChain — adversarial", function () {
   let registry, supplyChain;
@@ -210,6 +211,45 @@ describe("BeefSupplyChain — adversarial", function () {
       ).to.be.revertedWithCustomError(supplyChain, "NotBatchProcessor");
     });
 
+    it("FIXED BSC-11: look-alike spellings resolve to the original id or are refused before encoding", async function () {
+      // The portal, server and scripts encode only canonicalBatchId(name), and
+      // only when isBatchId accepts it (server/batchId.js mirrors verify-core.js).
+      const encode = (name) => lot(requireBatchId(name));
+      const original = encode("BEEF-001");
+      await supplyChain.connect(plantA).registerBatch(original, 1000);
+      await supplyChain.connect(plantA).recordRecall(original, notice, 1);
+      const sameBatch = [
+        "beef-001", // case
+        " Beef-001 ", // case and padding spaces
+        "BEEF‑001", // non-breaking hyphen
+        "BEEF–001", // en dash
+        "ＢＥＥＦ-001", // full-width letters
+      ];
+      for (const name of sameBatch) {
+        expect(encode(name)).to.equal(original);
+        await expect(
+          supplyChain.connect(plantB).registerBatch(encode(name), 1000)
+        ).to.be.revertedWithCustomError(supplyChain, "BatchAlreadyExists");
+      }
+      // Spellings with no ASCII form are refused, so neither Unicode form of an
+      // accented name can be registered.
+      for (const name of ["BEEF 001", "Café-1", "Café-1", "BEEF_001"]) {
+        expect(() => encode(name)).to.throw(/letters, numbers and hyphens/);
+      }
+    });
+
+    it("FINDING BSC-11 (residual): the contract still accepts look-alike bytes sent directly", async function () {
+      // The fix is in the portal, server and scripts. A wallet that calls the
+      // contract itself can still register "beef-001"; the portal's lookup
+      // canonicalizes, so a consumer typing that spelling opens BEEF-001.
+      // "BEEF-0001" is a different valid id, not a look-alike, under any rule.
+      await supplyChain.connect(plantA).registerBatch(lot("BEEF-001"), 1000);
+      for (const name of ["beef-001", "BEEF-0001"]) {
+        await supplyChain.connect(plantB).registerBatch(lot(name), 1000);
+        expect((await supplyChain.getBatch(lot(name))).processor).to.equal(plantB.address);
+      }
+    });
+
     it("FIXED BSC-4: the processor can still recall its batch after its credential is revoked", async function () {
       await registry.revoke(plantA.address, CRED_PROCESSOR);
       await expect(supplyChain.connect(plantA).recordRecall(LOT, notice, 1))
@@ -362,6 +402,124 @@ describe("BeefSupplyChain — adversarial", function () {
       await registry.revoke(plantA.address, CRED_PROCESSOR);
       await supplyChain.connect(plantA).recordRecall(L1, notice, 1);
       expect((await supplyChain.getBatch(L1)).recalled).to.equal(true);
+    });
+  });
+
+  describe("duplicate batch id after an end state", function () {
+    // Once registered, an id is never released, whatever happens to the batch.
+    beforeEach(async function () {
+      await supplyChain.connect(plantA).registerBatch(LOT, 1000);
+    });
+
+    // Every re-registration path: both overloads, from the original and a rival processor.
+    async function expectReRegisterRejected(id, error = "BatchAlreadyExists") {
+      const useBy = (await time.latest()) + 30 * 24 * 60 * 60;
+      for (const p of [plantA, plantB]) {
+        await expect(
+          supplyChain.connect(p)["registerBatch(bytes32,uint256)"](id, 5)
+        ).to.be.revertedWithCustomError(supplyChain, error);
+        await expect(
+          supplyChain.connect(p)["registerBatch(bytes32,uint256,uint64)"](id, 5, useBy)
+        ).to.be.revertedWithCustomError(supplyChain, error);
+      }
+    }
+
+    it("rejects a duplicate of a batch registered with a use-by date", async function () {
+      const withUseBy = lot("BB-2026-UB");
+      await supplyChain
+        .connect(plantA)
+        ["registerBatch(bytes32,uint256,uint64)"](withUseBy, 10, (await time.latest()) + 86400);
+      await expectReRegisterRejected(withUseBy);
+    });
+
+    for (const [name, code] of [["SOLD", 1], ["CONSUMED", 2], ["DISPOSED", 3]]) {
+      it(`rejects a duplicate after the processor records ${name}`, async function () {
+        await supplyChain.connect(plantA).recordDisposition(LOT, code);
+        const before = String(await supplyChain.getBatch(LOT));
+        await expectReRegisterRejected(LOT);
+        expect(String(await supplyChain.getBatch(LOT))).to.equal(before);
+      });
+
+      it(`rejects a duplicate after a downstream holder records ${name}`, async function () {
+        await supplyChain.connect(plantA).recordShipment(LOT, carrier.address);
+        await supplyChain.connect(carrier).confirmReceipt(LOT);
+        await supplyChain.connect(carrier).recordShipment(LOT, retailer.address);
+        await supplyChain.connect(retailer).confirmReceipt(LOT);
+        await supplyChain.connect(retailer).recordDisposition(LOT, code);
+        await expectReRegisterRejected(LOT);
+        expect((await supplyChain.getBatch(LOT)).currentHolder).to.equal(retailer.address);
+      });
+    }
+
+    for (const cls of [3, 2, 1]) {
+      it(`rejects a duplicate after a class ${cls} recall`, async function () {
+        await supplyChain.connect(plantA).recordRecall(LOT, notice, cls);
+        await expectReRegisterRejected(LOT);
+      });
+    }
+
+    it("rejects a duplicate after a failed inspection, escalated recall and disposal", async function () {
+      await supplyChain.connect(inspector).recordInspection(LOT, report, false);
+      await supplyChain.connect(plantA).recordRecall(LOT, notice, 3);
+      await supplyChain.connect(plantA).recordRecall(LOT, notice, 1);
+      await supplyChain.connect(plantA).recordDisposition(LOT, 3);
+      await expectReRegisterRejected(LOT);
+    });
+
+    it("rejects a duplicate after a post-sale recall", async function () {
+      await supplyChain.connect(plantA).recordDisposition(LOT, 1);
+      await supplyChain.connect(plantA).recordRecall(LOT, notice, 1);
+      await expectReRegisterRejected(LOT);
+    });
+
+    it("rejects a duplicate while a shipment is pending", async function () {
+      await supplyChain.connect(plantA).recordShipment(LOT, carrier.address);
+      await expectReRegisterRejected(LOT);
+    });
+
+    it("rejects the parent and its lots after a split whose lots are closed out", async function () {
+      await supplyChain.connect(plantA).splitBatch(LOT, [400, 600]);
+      const L1 = lot("BB-2026-014-L1");
+      const L2 = lot("BB-2026-014-L2");
+      await supplyChain.connect(plantA).recordDisposition(L1, 1);
+      await supplyChain.connect(plantA).recordShipment(L2, carrier.address);
+      await supplyChain.connect(carrier).confirmReceipt(L2);
+      await supplyChain.connect(carrier).recordDisposition(L2, 3);
+      await expectReRegisterRejected(LOT);
+      await expectReRegisterRejected(L1, "ReservedLotName");
+      await expectReRegisterRejected(L2, "ReservedLotName");
+    });
+
+    it("rejects the parent and both lot levels after a nested split is consumed", async function () {
+      await supplyChain.connect(plantA).splitBatch(LOT, [400, 600]);
+      const L1 = lot("BB-2026-014-L1");
+      await supplyChain.connect(plantA).splitBatch(L1, [100, 300]);
+      const L1L1 = lot("BB-2026-014-L1-L1");
+      await supplyChain.connect(plantA).recordDisposition(L1L1, 2);
+      await expectReRegisterRejected(LOT);
+      await expectReRegisterRejected(L1, "ReservedLotName");
+      await expectReRegisterRejected(L1L1, "ReservedLotName");
+    });
+
+    it("rejects a duplicate after the original processor's credential is revoked and re-granted", async function () {
+      await supplyChain.connect(plantA).recordDisposition(LOT, 3);
+      await registry.revoke(plantA.address, CRED_PROCESSOR);
+      await expect(
+        supplyChain.connect(plantA).registerBatch(LOT, 5)
+      ).to.be.revertedWithCustomError(supplyChain, "Unauthorized");
+      await expect(
+        supplyChain.connect(plantB).registerBatch(LOT, 5)
+      ).to.be.revertedWithCustomError(supplyChain, "BatchAlreadyExists");
+      await grant(plantA, CRED_PROCESSOR);
+      await expectReRegisterRejected(LOT);
+    });
+
+    it("rejects a duplicate after every credential expires and is re-granted", async function () {
+      await supplyChain.connect(plantA).recordDisposition(LOT, 1);
+      await time.increase(ONE_YEAR + 60);
+      await grant(plantA, CRED_PROCESSOR);
+      await grant(plantB, CRED_PROCESSOR);
+      await expectReRegisterRejected(LOT);
     });
   });
 

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { BrowserProvider, Contract, encodeBytes32String, isAddress } from "ethers";
 import { Truck, PackageCheck, ExternalLink } from "lucide-react";
+import { requireBatchId } from "./lib/batchId";
 
 const CHAIN_ID = 252501;
 const CONTRACT = "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -72,11 +73,8 @@ export default function Shipments({ portalUser, dashboardData }) {
         throw new Error("MetaMask is required.");
       }
 
-      const name = batchId.trim();
-
-      if (!name || new TextEncoder().encode(name).length > 31) {
-        throw new Error("Enter a batch ID of up to 31 UTF-8 bytes.");
-      }
+      const name = requireBatchId(batchId);
+      setBatchId(name);
 
       if (action === "ship" && !isAddress(receiver.trim())) {
         throw new Error("Enter a valid receiving wallet address.");

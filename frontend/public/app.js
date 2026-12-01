@@ -19,6 +19,7 @@ import { loadAdmin } from "./admin.js";
 import { renderForSession, refreshDashboard } from "./dashboard.js";
 import "./actions.js";
 import { route, syncWork, viewBatchControl } from "./consumer.js";
+import { canonicalBatchId, isBatchId, BATCH_ID_HINT } from "./verify-core.js";
 import {
   gatewayUrlForCid,
   publishEncryptedForm
@@ -476,12 +477,15 @@ registerButton.onclick = async () => {
       throw new Error("Wrong network. Switch MetaMask to DIDLab.");
     }
 
-    const batchName = document.getElementById("newBatchId").value.trim();
+    // One written form per ID, so a look-alike can't become a second batch (BSC-11).
+    const newBatchInput = document.getElementById("newBatchId");
+    const batchName = canonicalBatchId(newBatchInput.value);
     const weightText = document.getElementById("newBatchWeight").value.trim();
 
-    if (!batchName || new TextEncoder().encode(batchName).length > 31) {
-      throw new Error("Batch ID must contain 1–31 UTF-8 bytes.");
+    if (!isBatchId(batchName)) {
+      throw new Error(BATCH_ID_HINT);
     }
+    newBatchInput.value = batchName;
     // The contract keeps "-L<number>" endings for lots made by a split.
     if (/-L[0-9]+$/.test(batchName)) {
       throw new Error("IDs ending in -L and a number are kept for lots. Choose another batch ID.");
@@ -637,9 +641,9 @@ inspectButton.onclick = async () => {
       throw new Error("Switch your wallet to DIDLab.");
     }
 
-    const batchName = document.getElementById("inspectBatchId").value.trim();
-    if (!batchName || new TextEncoder().encode(batchName).length > 31) {
-      throw new Error("Enter a batch ID (up to 31 characters).");
+    const batchName = canonicalBatchId(document.getElementById("inspectBatchId").value);
+    if (!isBatchId(batchName)) {
+      throw new Error(BATCH_ID_HINT);
     }
     const batchId = stringToHex(batchName, { size: 32 });
     const passed = document.getElementById("inspectResult").value === "pass";
