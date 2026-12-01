@@ -55,8 +55,8 @@ function downloadRecovery(data) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function Inspections({ portalUser, dashboardData }) {
-  const [batchId, setBatchId] = useState("");
+export default function Inspections({ portalUser, dashboardData, activeBatch, onBatchChange }) {
+  const [batchId, setBatchId] = useState(activeBatch || "");
   const [result, setResult] = useState("pass");
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState("");
@@ -154,6 +154,7 @@ export default function Inspections({ portalUser, dashboardData }) {
         throw new Error("Inspection transaction failed. Review the transaction before trying again.");
       }
       setConfirmed(true);
+      onBatchChange?.(name);
       setStatus(`Inspection confirmed on DIDLab: ${passed ? "Passed" : "Failed"}.`);
 
       try {
@@ -202,7 +203,7 @@ export default function Inspections({ portalUser, dashboardData }) {
         <form onSubmit={recordInspection} className="space-y-5">
           <div>
             <label htmlFor="inspection-batch" className="mb-2 block text-sm font-medium">Batch ID</label>
-            <input id="inspection-batch" value={batchId} onChange={e => setBatchId(e.target.value)}
+            <input id="inspection-batch" value={batchId} onChange={e => setBatchId(e.target.value)} onBlur={() => onBatchChange?.(batchId)}
               placeholder="Enter registered batch ID" className="w-full rounded-lg border border-slate-300 px-4 py-3" required disabled={loading || confirmed} />
           </div>
           <div>

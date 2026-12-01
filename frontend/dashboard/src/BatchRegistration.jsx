@@ -15,7 +15,7 @@ const ABI = [
   "function registerBatch(bytes32 batchId, uint256 weightLbs)"
 ];
 
-export default function BatchRegistration({ portalUser, dashboardData }) {
+export default function BatchRegistration({ portalUser, dashboardData, onBatchChange }) {
   const [batchId, setBatchId] = useState("");
   const [weight, setWeight] = useState("");
   const [file, setFile] = useState(null);
@@ -129,6 +129,8 @@ setTransaction({
   batchId: name,
   cid: bundle.cid,
 });
+// The new batch is the one the next form (inspect, ship, split) is about.
+onBatchChange?.(name);
 // Save the document using Britt's original localStorage key.
 const FORM_STORE = "chuck-and-verify.formBundles";
 

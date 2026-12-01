@@ -78,8 +78,8 @@ async function fetchBatchHistory(batchId) {
   );
 }
 
-export default function VerifyProduct() {
-  const [batchId, setBatchId] = useState("DEMO-BEEF-1112-01");
+export default function VerifyProduct({ activeBatch, onBatchChange }) {
+  const [batchId, setBatchId] = useState(activeBatch || "DEMO-BEEF-1112-01");
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -96,6 +96,7 @@ export default function VerifyProduct() {
     try {
       const id = requireBatchId(batchId);
       setBatchId(id);
+      onBatchChange?.(id);
 
       const contract = new ethers.Contract(CONTRACT, ABI, provider);
       const raw = await contract.getBatch(ethers.encodeBytes32String(id));

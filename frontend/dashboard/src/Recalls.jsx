@@ -65,8 +65,8 @@ function saveRecovery(batchId, bundle) {
   localStorage.setItem(STORE_KEY, JSON.stringify(store));
 }
 
-export default function Recalls({ portalUser, dashboardData }) {
-  const [batchId, setBatchId] = useState("");
+export default function Recalls({ portalUser, dashboardData, activeBatch, onBatchChange }) {
+  const [batchId, setBatchId] = useState(activeBatch || "");
   const [classification, setClassification] = useState("2");
   const [file, setFile] = useState(null);
   const [status, setStatus] = useState("");
@@ -184,6 +184,7 @@ export default function Recalls({ portalUser, dashboardData }) {
       }
 
       setConfirmed(true);
+      onBatchChange?.(name);
       setStatus(`Class ${["", "I", "II", "III"][recallClass]} recall confirmed on DIDLab.`);
 
       try {
@@ -254,6 +255,7 @@ export default function Recalls({ portalUser, dashboardData }) {
               id="recall-batch"
               value={batchId}
               onChange={e => setBatchId(e.target.value)}
+              onBlur={() => onBatchChange?.(batchId)}
               placeholder="Enter registered batch ID"
               className="w-full rounded-lg border border-slate-300 px-4 py-3"
               required

@@ -12,8 +12,9 @@ import AuditHistory from "./AuditHistory";
 import {
   LayoutDashboard, Package, ClipboardCheck, Truck, ShieldAlert,
   ScanLine, Users, History, ShieldCheck, Wallet, Menu, Activity,
-  ArrowRight, LogOut, RefreshCw, Scissors,
+  ArrowRight, LogOut, RefreshCw, Scissors, X,
 } from "lucide-react";
+import { canonicalBatchId, isBatchId } from "./lib/batchId";
 
 const CHAIN_ID = 252501;
 const CHAIN_HEX = `0x${CHAIN_ID.toString(16)}`;
@@ -37,6 +38,29 @@ const navigation = [
   { name: "Users & Roles", icon: Users },
   { name: "Audit History", icon: History },
 ];
+
+// The batch the user is working on, shared by every activity page so its
+// Batch ID field starts filled in. Kept for this tab only; storage can be
+// unavailable (private mode), and then it lasts until the page reloads.
+const ACTIVE_BATCH_KEY = "chuck-and-verify.activeBatch";
+
+function readActiveBatch() {
+  try {
+    const stored = canonicalBatchId(sessionStorage.getItem(ACTIVE_BATCH_KEY));
+    return isBatchId(stored) ? stored : "";
+  } catch {
+    return "";
+  }
+}
+
+function storeActiveBatch(name) {
+  try {
+    if (name) sessionStorage.setItem(ACTIVE_BATCH_KEY, name);
+    else sessionStorage.removeItem(ACTIVE_BATCH_KEY);
+  } catch {
+    // Storage unavailable; the batch is still kept in memory.
+  }
+}
 
 // The public batch lookup. Signed-out visitors belong there, and signing out
 // returns there. In `npm run dev` this app runs on its own port, so point at
@@ -69,6 +93,18 @@ function MetricCard({ title, value, icon: Icon, color, subtitle }) {
 
 export default function App() {
   const [activePage, setActivePage] = useState("Overview");
+  const [activeBatch, setActiveBatch] = useState(readActiveBatch);
+  // Only a whole, valid ID becomes the current batch; anything else is ignored.
+  const selectBatch = (value) => {
+    const name = canonicalBatchId(value);
+    if (!isBatchId(name)) return;
+    setActiveBatch(name);
+    storeActiveBatch(name);
+  };
+  const clearBatch = () => {
+    setActiveBatch("");
+    storeActiveBatch("");
+  };
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [networkStatus, setNetworkStatus] = useState("Connecting...");
   const [latestBlock, setLatestBlock] = useState(null);
@@ -144,6 +180,7 @@ export default function App() {
       setWalletError("Wallet changed. Connect and sign in again.");
       try {
         await apiRequest("/api/auth/logout", { method: "POST" });
+        storeActiveBatch("");
         window.location.assign(HOME_URL);
       } catch (error) {
         setWalletError(`Session logout failed: ${error.message}. Reload before signing in.`);
@@ -272,6 +309,7 @@ export default function App() {
     setRequestMessage("");
     setRequestError("");
     setWalletError("");
+    clearBatch();
     try {
       await apiRequest("/api/auth/logout", { method: "POST" });
       window.location.assign(HOME_URL);
@@ -381,6 +419,12 @@ export default function App() {
           <div className="flex items-center gap-3">
             <button aria-label="Open navigation" className="rounded-lg p-2 hover:bg-stone-100 md:hidden" onClick={() => setSidebarOpen(true)}><Menu size={22} /></button>
             <div><p className="text-xs text-stone-500">Beef Traceability Network</p><h2 className="text-lg font-bold">{activePage}</h2></div>
+            {activeBatch && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 py-1 pl-3 pr-1 text-xs text-amber-900" title="Batch ID forms start with this batch">
+                Working on <span className="font-mono font-semibold">{activeBatch}</span>
+                <button type="button" onClick={clearBatch} aria-label={`Stop working on ${activeBatch}`} className="rounded-full p-1 hover:bg-amber-100"><X size={14} /></button>
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="hidden rounded-full bg-stone-100 px-3 py-2 text-xs text-stone-600 sm:inline-flex">{networkStatus}</span>
@@ -517,34 +561,43 @@ export default function App() {
               <div className="rounded-2xl border border-stone-200 bg-white p-6 lg:col-span-2"><h3 className="text-lg font-bold">Supply Chain Lifecycle</h3><p className="mt-1 text-sm text-stone-500">Follow every stage from registration to verification.</p><div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">{[["Register", Package], ["Inspect", ClipboardCheck], ["Ship", Truck], ["Verify", ScanLine]].map(([label, Icon]) => <div key={label} className="rounded-xl bg-ivory p-4 text-center"><Icon className="mx-auto text-forest" size={25} /><p className="mt-3 text-sm font-medium">{label}</p></div>)}</div></div>
               <div className="rounded-2xl border border-stone-200 bg-white p-6"><div className="flex items-center gap-2"><Activity className="text-forest" size={21} /><h3 className="text-lg font-bold">Network Status</h3></div><div className="mt-6 space-y-4 text-sm"><div className="flex justify-between gap-3"><span className="text-stone-500">Network</span><span className="font-medium">DIDLab</span></div><div className="flex justify-between gap-3"><span className="text-stone-500">Chain ID</span><span className="font-medium">{CHAIN_ID}</span></div><div className="flex justify-between gap-3"><span className="text-stone-500">Latest Block</span><span className="font-medium">{latestBlock === null ? "—" : latestBlock.toLocaleString()}</span></div><div className="flex justify-between gap-3"><span className="text-stone-500">Connection</span><span className={networkStatus === "Connected" ? "font-medium text-green-700" : "font-medium text-beef"}>{networkStatus}</span></div></div></div>
             </section>
-            <section className="rounded-2xl border border-stone-200 bg-white p-6"><h3 className="text-lg font-bold">Recent Supply Chain Records</h3><p className="mt-2 text-sm text-stone-500">Batch records available to your assigned portal roles.</p>{uniqueRows.length ? <div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-stone-200 text-stone-500"><tr><th className="px-3 py-3">Batch</th><th className="px-3 py-3">Inspection</th><th className="px-3 py-3">Recall</th><th className="px-3 py-3">Holder</th></tr></thead><tbody>{uniqueRows.slice(0, 8).map((item, index) => <tr key={item.batchId || index} className="border-b border-stone-100"><td className="px-3 py-3 font-medium">{item.batchId || "—"}</td><td className="px-3 py-3">{item.inspected ? "Inspected" : "Pending"}</td><td className="px-3 py-3">{item.recalled ? "Recalled" : "Clear"}</td><td className="px-3 py-3">{item.holder || "—"}</td></tr>)}</tbody></table></div> : <div className="mt-6 rounded-xl border border-dashed border-stone-200 p-10 text-center"><History className="mx-auto text-stone-400" size={28} /><p className="mt-3 text-sm text-stone-500">{portalUser?.address ? "No accessible batch records loaded yet." : "Sign in to load authorized batch records."}</p></div>}</section>
+            <section className="rounded-2xl border border-stone-200 bg-white p-6"><h3 className="text-lg font-bold">Recent Supply Chain Records</h3><p className="mt-2 text-sm text-stone-500">Batch records available to your assigned portal roles. Choose a batch to work on, and each form starts with its ID.</p>{uniqueRows.length ? <div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-stone-200 text-stone-500"><tr><th className="px-3 py-3">Batch</th><th className="px-3 py-3">Inspection</th><th className="px-3 py-3">Recall</th><th className="px-3 py-3">Holder</th></tr></thead><tbody>{uniqueRows.slice(0, 8).map((item, index) => <tr key={item.batchId || index} className={`border-b border-stone-100 ${item.batchId && item.batchId === activeBatch ? "bg-amber-50" : ""}`}><td className="px-3 py-3 font-medium">{item.batchId ? <button type="button" onClick={() => selectBatch(item.batchId)} aria-pressed={item.batchId === activeBatch} title="Work on this batch" className="font-mono underline decoration-stone-300 underline-offset-4 hover:decoration-forest">{item.batchId}</button> : "—"}</td><td className="px-3 py-3">{item.inspected ? "Inspected" : "Pending"}</td><td className="px-3 py-3">{item.recalled ? "Recalled" : "Clear"}</td><td className="px-3 py-3">{item.holder || "—"}</td></tr>)}</tbody></table></div> : <div className="mt-6 rounded-xl border border-dashed border-stone-200 p-10 text-center"><History className="mx-auto text-stone-400" size={28} /><p className="mt-3 text-sm text-stone-500">{portalUser?.address ? "No accessible batch records loaded yet." : "Sign in to load authorized batch records."}</p></div>}</section>
                     </> : activePage === "Batches" ? (
             <BatchRegistration
               portalUser={portalUser}
               dashboardData={dashboardData}
+              onBatchChange={selectBatch}
             />
                     ) : activePage === "Inspections" ? (
             <Inspections
               portalUser={portalUser}
               dashboardData={dashboardData}
+              activeBatch={activeBatch}
+              onBatchChange={selectBatch}
             />
                     ) : activePage === "Shipments" ? (
             <Shipments
               portalUser={portalUser}
               dashboardData={dashboardData}
+              activeBatch={activeBatch}
+              onBatchChange={selectBatch}
             />
           ) : activePage === "Split Lots" ? (
             <SplitLots
               portalUser={portalUser}
               dashboardData={dashboardData}
+              activeBatch={activeBatch}
+              onBatchChange={selectBatch}
             />
           ) : activePage === "Recalls" ? (
             <Recalls
               portalUser={portalUser}
               dashboardData={dashboardData}
+              activeBatch={activeBatch}
+              onBatchChange={selectBatch}
             />
           ) : activePage === "Verify Product" ? (
-            <VerifyProduct />
+            <VerifyProduct activeBatch={activeBatch} onBatchChange={selectBatch} />
           ) : activePage === "Users & Roles" ? (
             <AdminPanel
               portalUser={portalUser}

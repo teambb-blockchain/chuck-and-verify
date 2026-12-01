@@ -42,8 +42,8 @@ function explainError(error) {
   return error?.shortMessage || error?.message || "Transaction failed.";
 }
 
-export default function Shipments({ portalUser, dashboardData }) {
-  const [batchId, setBatchId] = useState("");
+export default function Shipments({ portalUser, dashboardData, activeBatch, onBatchChange }) {
+  const [batchId, setBatchId] = useState(activeBatch || "");
   const [receiver, setReceiver] = useState("");
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
@@ -130,6 +130,7 @@ export default function Shipments({ portalUser, dashboardData }) {
       if (!receipt || receipt.status !== 1) {
         throw new Error("Transaction was not successful.");
       }
+      onBatchChange?.(name);
 
       setStatus(
         action === "ship"
@@ -171,6 +172,7 @@ export default function Shipments({ portalUser, dashboardData }) {
             type="text"
             value={batchId}
             onChange={(event) => setBatchId(event.target.value)}
+            onBlur={() => onBatchChange?.(batchId)}
             placeholder="DEMO-BEEF-1112-02"
             disabled={loading}
             className="w-full rounded-lg border border-gray-300 px-4 py-3"

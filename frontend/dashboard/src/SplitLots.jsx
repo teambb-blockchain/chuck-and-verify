@@ -85,8 +85,8 @@ function treeRows(rows) {
 // and it hasn't been split already.
 const splittable = (r) => r.holderIsYou && !r.inTransit && !r.lotCount;
 
-export default function SplitLots({ portalUser, dashboardData }) {
-  const [batchId, setBatchId] = useState("");
+export default function SplitLots({ portalUser, dashboardData, activeBatch, onBatchChange }) {
+  const [batchId, setBatchId] = useState(activeBatch || "");
   const [equal, setEqual] = useState(true);
   const [count, setCount] = useState(2);
   const [custom, setCustom] = useState("");
@@ -139,6 +139,7 @@ export default function SplitLots({ portalUser, dashboardData }) {
 
   function pick(row) {
     setBatchId(row.batchId);
+    onBatchChange?.(row.batchId);
     setError("");
     setStatus("");
     setTxHash("");
@@ -187,6 +188,7 @@ export default function SplitLots({ portalUser, dashboardData }) {
       setStatus("Transaction submitted. Waiting for confirmation...");
       const receipt = await transaction.wait();
       if (!receipt || receipt.status !== 1) throw new Error("Transaction was not successful.");
+      onBatchChange?.(name);
 
       setStatus(`Split ${name} into ${weights.length} lots: ${lotName(name, 1)} to ${lotName(name, weights.length)}. They'll appear in your list shortly.`);
       setBatchId("");
@@ -283,6 +285,7 @@ export default function SplitLots({ portalUser, dashboardData }) {
                 type="text"
                 value={batchId}
                 onChange={(event) => setBatchId(event.target.value)}
+                onBlur={() => onBatchChange?.(batchId)}
                 placeholder="BEEF-01-L2"
                 disabled={loading}
                 autoComplete="off"
