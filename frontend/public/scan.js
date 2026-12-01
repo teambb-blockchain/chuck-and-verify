@@ -6,7 +6,7 @@
 // Safari has none, so it falls back to jsQR, loaded only when a scan starts.
 // Video stays on the device: frames are decoded here and never sent anywhere.
 
-import { batchFromScan, isBatchId } from "./verify-core.js";
+import { batchFromScan, isBatchId, versionFromLink } from "./verify-core.js";
 
 const SCAN_EVERY_MS = 150;
 
@@ -122,7 +122,7 @@ export function openScanner({ onResult, onError }) {
           const id = batchFromScan(raw);
           if (validId(id)) {
             dialog.close();
-            onResult(id);
+            onResult(id, versionFromLink(raw));
             return;
           }
           if (raw !== lastBad) {

@@ -41,6 +41,9 @@ import {
   summarizeReadings,
   cToF,
   batchFromScan,
+  versionFromLink,
+  parseVersion,
+  earlierUse,
   canonicalBatchId,
   isBatchId,
   BATCH_ID_HINT,
@@ -327,10 +330,11 @@ function setupSources() {
 
 const validId = isBatchId;
 
-export function showBatch(name) {
+// `version` is the contract a label link named (BSC-12); typed IDs have none.
+export function showBatch(name, version = null) {
   const id = canonicalBatchId(name);
   if (!id) return;
-  const url = "/?batch=" + encodeURIComponent(id);
+  const url = "/?batch=" + encodeURIComponent(id) + (version ? "&v=" + version : "");
   if (location.pathname + location.search !== url) history.pushState(null, "", url);
   route();
 }
@@ -350,6 +354,7 @@ function bindLookup(form, input, status) {
     event.preventDefault();
     // A scanner or paste may bring the whole label link; keep just the ID.
     const id = batchFromScan(input.value);
+    const version = versionFromLink(input.value);
     if (id !== input.value.trim()) input.value = id;
     if (!validId(id)) {
       if (status) status.textContent = "Enter the batch ID printed on the package label. " + BATCH_ID_HINT;
@@ -357,7 +362,7 @@ function bindLookup(form, input, status) {
       return;
     }
     if (status) status.textContent = "";
-    showBatch(id);
+    showBatch(id, version);
   });
 }
 
@@ -368,7 +373,9 @@ function setupLookup() {
   $("sampleBatch").addEventListener("click", (event) => {
     const sample = event.currentTarget.textContent.trim();
     $("batchId").value = sample;
-    showBatch(sample);
+    // The sample ID is on more than one contract (BSC-12); open the one the
+    // chip names, as its printed label would.
+    showBatch(sample, parseVersion(event.currentTarget.dataset.version));
   });
   setupTip($("batchIdTipWrap"));
 
@@ -393,9 +400,9 @@ function bindScan(button, input, report) {
   button.addEventListener("click", () => {
     report("");
     openScanner({
-      onResult: (id) => {
+      onResult: (id, version) => {
         input.value = id;
-        showBatch(id);
+        showBatch(id, version);
       },
       onError: (message) => {
         report(message);
@@ -612,7 +619,22 @@ function loadStories() {
   return storiesLoad;
 }
 
-async function fetchRecord(name) {
+// Before a register: the newest earlier contract that already used this ID,
+// or null. A reused ID would be a second batch under the same name (BSC-12).
+export async function earlierUseOf(name) {
+  const idHex = stringToHex(name, { size: 32 });
+  const probes = await Promise.all(
+    BEEF_SUPPLY_CHAINS.slice(1).map((deployment) =>
+      publicClient.readContract({ address: deployment.address, abi, functionName: "getBatch", args: [idHex] }).then(
+        () => ({ deployment }),
+        (error) => (isBatchNotFound(error) ? { deployment, notFound: true } : { deployment, error })
+      )
+    )
+  );
+  return earlierUse(probes);
+}
+
+async function fetchRecord(name, version = null) {
   const idHex = stringToHex(name, { size: 32 });
   const readAt = (address, functionName, args, contractAbi = abi) =>
     publicClient.readContract({ address, abi: contractAbi, functionName, args });
@@ -626,7 +648,7 @@ async function fetchRecord(name) {
       )
     )
   );
-  const hit = pickDeployment(probes);
+  const hit = pickDeployment(probes, version);
   if (!hit) throw new NotFound(name);
   const { deployment, value: raw } = hit;
   const read = (functionName, args) => readAt(deployment.address, functionName, args);
@@ -724,6 +746,10 @@ async function fetchRecord(name) {
     // one the app no longer writes to.
     deployment,
     previous: deployment !== BEEF_SUPPLY_CHAINS[0],
+    // Other contracts holding a different batch under this ID, and whether a
+    // label link chose this one (BSC-12).
+    alsoOn: hit.alsoOn,
+    pinned: hit.pinned,
     events,
     // Raw readings never go on chain (only per-leg summaries), so this stays
     // empty; the readings chart below is kept for a future log viewer.
@@ -993,8 +1019,8 @@ function proofSection(record, steps) {
         if (open && !labelPanel.firstChild) {
           labelPanel.append(
             lotNames.length
-              ? labelSheet(lotNames, { note: "This batch was split into " + lotNames.length + " lots. Label each lot with its own code." })
-              : labelSheet([record.name])
+              ? labelSheet(lotNames, { note: "This batch was split into " + lotNames.length + " lots. Label each lot with its own code.", version: record.deployment.version })
+              : labelSheet([record.name], { version: record.deployment.version })
           );
         }
         labelPanel.hidden = !open;
@@ -1120,6 +1146,7 @@ function compactView(record, steps, checklist, verdict) {
       h("h1", { id: "mBatchHeading" }, record.name),
       h("p", {}, productLine(record, steps)),
       previousNote(record),
+      reuseNote(record),
       (() => {
         const chip = lotChip(record.lot);
         return chip ? h("p", { className: "m-lots" }, ...chip.childNodes) : null;
@@ -1221,6 +1248,19 @@ function previousNote(record) {
   );
 }
 
+// The same ID was used for a different batch on another contract, and the
+// visitor typed it rather than scanning a label that names the contract. The
+// newest one is shown; the label's QR code opens the right one (BSC-12).
+function reuseNote(record) {
+  if (record.pinned || !record.alsoOn.length) return null;
+  return h(
+    "p",
+    { className: "previous-note" },
+    icon("warn", 16, 1.9),
+    h("span", {}, h("strong", {}, "Check your label. "), "This batch ID was also used for a different batch in another version of Chuck and Verify. If these details don't match your package, scan the QR code on the label to open the right one.")
+  );
+}
+
 // The batch's story, from the demo data: where it came from and what
 // happened to it, with a photo and the mock paperwork.
 function storySection(record) {
@@ -1306,6 +1346,7 @@ function renderRecord(record) {
       h("h1", { id: "batchHeading", className: "batch-id" }, record.name),
       h("p", { className: "product-line" }, productLine(record, steps)),
       previousNote(record),
+      reuseNote(record),
       h(
         "div",
         { className: "meta-chips" },
@@ -1507,8 +1548,10 @@ export async function route() {
   const raw = params.get("batch");
   // A link may carry any spelling; open the batch's one written form (BSC-11).
   const name = raw === null ? null : canonicalBatchId(raw);
+  // A label link names its contract, so a reused ID still opens this batch (BSC-12).
+  const version = parseVersion(params.get("v"));
   if (name && name !== raw && validId(name)) {
-    history.replaceState(null, "", "/?batch=" + encodeURIComponent(name));
+    history.replaceState(null, "", "/?batch=" + encodeURIComponent(name) + (version ? "&v=" + version : ""));
   }
   const requested = !name ? params.get("page") : null;
   const page = requested && Object.hasOwn(PAGES, requested) ? requested : null;
@@ -1548,7 +1591,7 @@ export async function route() {
   }
   renderSkeleton();
   try {
-    const record = await fetchRecord(name);
+    const record = await fetchRecord(name, version);
     if (token !== renderToken) return;
     showRpcBanner(false);
     renderRecord(record);

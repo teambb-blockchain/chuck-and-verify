@@ -107,8 +107,30 @@ export function isBatchId(name) {
 // QR code: nothing about it is stored on chain, so a lot split needs no
 // change to the contract. Each lot already has its own ID, so it gets its
 // own link and label, and the parent's label keeps opening the parent.
-export function batchLink(name, origin) {
-  return String(origin).replace(/\/+$/, "") + "/?batch=" + encodeURIComponent(String(name).trim());
+//
+// `version` names the BeefSupplyChain the batch is on (chain.js). An ID is
+// unique only within one contract, so after a redeploy the same ID can belong
+// to a different batch; the version keeps a printed label on its own batch
+// (BSC-12). Links without one still work and open the newest match.
+export function batchLink(name, origin, version) {
+  const base = String(origin).replace(/\/+$/, "") + "/?batch=" + encodeURIComponent(String(name).trim());
+  return Number.isInteger(version) && version > 0 ? base + "&v=" + version : base;
+}
+
+// The contract version a scanned or pasted label link names, or null.
+export function versionFromLink(text) {
+  const value = String(text || "").trim();
+  if (!/^https?:\/\//i.test(value)) return null;
+  try {
+    return parseVersion(new URL(value).searchParams.get("v"));
+  } catch {
+    return null;
+  }
+}
+
+export function parseVersion(value) {
+  const n = Number(value);
+  return value != null && /^\d+$/.test(String(value)) && n > 0 ? n : null;
 }
 
 // What the lookup box received: a typed batch ID, or a whole label link from
@@ -135,12 +157,44 @@ export function batchFromScan(text) {
 // can be reused after a redeploy). A failure on a newer deployment means we
 // can't tell whether that one has it, so that failure is thrown rather than
 // showing an older record. Returns null when no deployment has the batch.
-export function pickDeployment(probes) {
+//
+// `version` (from a label link) picks that deployment first, when it has the
+// batch. `alsoOn` lists the other versions holding the same ID, so the page
+// can say that a typed ID matched more than one batch (BSC-12).
+export function pickDeployment(probes, version = null) {
+  const found = (p) => !p.error && !p.notFound;
+  const alsoOn = (chosen) =>
+    probes.filter((p) => p !== chosen && found(p)).map((p) => p.deployment.version);
+  if (version) {
+    const pinned = probes.find((p) => p.deployment.version === version);
+    if (pinned?.error) throw pinned.error;
+    if (pinned && found(pinned)) {
+      return { deployment: pinned.deployment, value: pinned.value, pinned: true, alsoOn: alsoOn(pinned) };
+    }
+  }
   for (const probe of probes) {
     if (probe.error) throw probe.error;
-    if (!probe.notFound) return { deployment: probe.deployment, value: probe.value };
+    if (found(probe)) {
+      return { deployment: probe.deployment, value: probe.value, pinned: false, alsoOn: alsoOn(probe) };
+    }
   }
   return null;
+}
+
+// Before registering on the current contract: the newest earlier deployment
+// that already used this ID, or null. `probes` are the earlier deployments
+// only, in pickDeployment's shape. A failed probe throws, because a reuse
+// can't be ruled out (BSC-12).
+export function earlierUse(probes) {
+  for (const probe of probes) {
+    if (probe.error) throw probe.error;
+    if (!probe.notFound) return probe.deployment.version;
+  }
+  return null;
+}
+
+export function earlierUseMessage(name, version) {
+  return name + " was already used for a batch in an earlier version of Chuck and Verify (version " + version + "). Choose another batch ID.";
 }
 
 const MINUTE = 60 * 1000;

@@ -4,6 +4,7 @@ import { BrowserProvider, Contract, encodeBytes32String } from "ethers";
 import { PackagePlus, FileUp, ExternalLink, Download } from "lucide-react";
 import { publishEncryptedForm } from "./lib/ipfs";
 import { requireBatchId } from "./lib/batchId";
+import { earlierUseOf, earlierUseMessage } from "./lib/deployments";
 
 const CHAIN_ID = 252501;
 const CONTRACT_ADDRESS = "0x246aBEd6468b50AC58CE056E126810433AaBAbc9";
@@ -79,6 +80,9 @@ export default function BatchRegistration({ portalUser, dashboardData }) {
       const encodedId = encodeBytes32String(name);
 
       setStatus("Checking contract permissions and batch availability...");
+      // Each contract starts empty; refuse an ID an earlier one already used (BSC-12).
+      const usedOn = await earlierUseOf(name);
+      if (usedOn) throw new Error(earlierUseMessage(name, usedOn));
       await contract.registerBatch.staticCall(encodedId, BigInt(weight));
 
       setStatus("Validation successful. Preparing encrypted documentation...");

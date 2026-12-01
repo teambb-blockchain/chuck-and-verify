@@ -102,6 +102,15 @@ describe("verify-core", function () {
       expect(dash.BATCH_ID_HINT).to.equal(core.BATCH_ID_HINT);
     });
 
+    it("lists the same deployments in the dashboard as in chain.js (BSC-12)", function () {
+      const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
+      const pairs = (text) =>
+        [...text.matchAll(/version:\s*(\d+),\s*address:\s*"(0x[0-9a-fA-F]{40})"/g)].map((m) => m[1] + ":" + m[2]);
+      const site = pairs(read("frontend", "public", "chain.js"));
+      expect(site.length).to.be.greaterThan(1);
+      expect(pairs(read("frontend", "dashboard", "src", "lib", "deployments.js"))).to.deep.equal(site);
+    });
+
     it("accepts every demo seed ID unchanged", function () {
       const { BATCHES } = require("../scripts/demo/batches");
       for (const { id } of BATCHES) {
@@ -118,7 +127,7 @@ describe("verify-core", function () {
 
     it("uses the current deployment when it has the batch", function () {
       const hit = core.pickDeployment([{ deployment: v4, value: "now" }, { deployment: v3, value: "old" }]);
-      expect(hit).to.deep.equal({ deployment: v4, value: "now" });
+      expect(hit).to.deep.equal({ deployment: v4, value: "now", pinned: false, alsoOn: [3] });
     });
 
     it("falls back to an earlier deployment, newest first", function () {
@@ -146,6 +155,54 @@ describe("verify-core", function () {
     it("ignores a failure on an older deployment once a newer one has the batch", function () {
       const hit = core.pickDeployment([{ deployment: v4, value: "now" }, { deployment: v1, error: new Error("down") }]);
       expect(hit.deployment).to.equal(v4);
+      expect(hit.alsoOn).to.deep.equal([]);
+    });
+
+    describe("an ID reused across deployments (BSC-12)", function () {
+      const both = [
+        { deployment: v4, value: "v4 record" },
+        { deployment: v3, notFound: true },
+        { deployment: v1, value: "v1 record" }
+      ];
+
+      it("opens the deployment a label link names, and lists the other", function () {
+        const hit = core.pickDeployment(both, 1);
+        expect(hit).to.include({ deployment: v1, value: "v1 record", pinned: true });
+        expect(hit.alsoOn).to.deep.equal([4]);
+      });
+
+      it("without a version, opens the newest and says another deployment has the ID", function () {
+        const hit = core.pickDeployment(both);
+        expect(hit).to.include({ deployment: v4, pinned: false });
+        expect(hit.alsoOn).to.deep.equal([1]);
+      });
+
+      it("falls back to the newest when the named deployment doesn't have the batch", function () {
+        const hit = core.pickDeployment(both, 3);
+        expect(hit).to.include({ deployment: v4, pinned: false });
+      });
+
+      it("throws when the named deployment couldn't be read", function () {
+        expect(() => core.pickDeployment([{ deployment: v4, value: "x" }, { deployment: v1, error: new Error("down") }], 1)).to.throw("down");
+      });
+
+      it("finds the newest earlier deployment that already used an ID before a register", function () {
+        expect(core.earlierUse([{ deployment: v3, notFound: true }, { deployment: v1, value: "old" }])).to.equal(1);
+        expect(core.earlierUse([{ deployment: v3, notFound: true }, { deployment: v1, notFound: true }])).to.equal(null);
+        expect(() => core.earlierUse([{ deployment: v3, error: new Error("down") }])).to.throw("down");
+        expect(core.earlierUseMessage("BEEF-001", 1)).to.match(/^BEEF-001 was already used .*version 1\)\. Choose another batch ID\.$/);
+      });
+
+      it("puts the version in a label link and reads it back", function () {
+        const link = core.batchLink("BEEF-001-L2", "https://teambb.didlab.org", 5);
+        expect(link).to.equal("https://teambb.didlab.org/?batch=BEEF-001-L2&v=5");
+        expect(core.batchFromScan(link)).to.equal("BEEF-001-L2");
+        expect(core.versionFromLink(link)).to.equal(5);
+        expect(core.versionFromLink("https://teambb.didlab.org/?batch=BEEF-001")).to.equal(null);
+        expect(core.versionFromLink("BEEF-001")).to.equal(null);
+        expect(core.versionFromLink("https://x.test/?batch=A&v=abc")).to.equal(null);
+        expect(core.versionFromLink("https://x.test/?batch=A&v=0")).to.equal(null);
+      });
     });
   });
 

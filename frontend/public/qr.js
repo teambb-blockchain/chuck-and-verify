@@ -8,6 +8,9 @@
 
 import qrcode from "https://esm.sh/qrcode-generator@1.4.4";
 import { batchLink } from "./verify-core.js";
+import { BEEF_SUPPLY_CHAINS } from "./chain.js";
+
+const CURRENT_VERSION = BEEF_SUPPLY_CHAINS[0].version;
 
 const QUIET = 4; // modules of white border scanners need around the code
 const CAPTION = 6; // room under the code for the batch ID, in modules
@@ -17,9 +20,11 @@ const escapeXml = (text) =>
 
 // A standalone SVG: the code with the batch ID under it. Always black on
 // white, whatever the page theme, so it prints and scans the same.
-export function labelSvg(name, origin = location.origin) {
+// `version` is the contract the batch is on, so the label keeps opening this
+// batch even if a later contract reuses the ID (BSC-12).
+export function labelSvg(name, origin = location.origin, version = CURRENT_VERSION) {
   const qr = qrcode(0, "M"); // smallest version that fits; M recovers ~15% damage
-  qr.addData(batchLink(name, origin), "Byte");
+  qr.addData(batchLink(name, origin, version), "Byte");
   qr.make();
   const n = qr.getModuleCount();
   let path = "";
@@ -61,7 +66,7 @@ function svgNode(markup) {
 }
 
 // A page with only the labels, opened from a click so it isn't blocked.
-function printLabels(names, origin) {
+function printLabels(names, origin, version) {
   const win = window.open("", "_blank");
   if (!win) return false;
   const doc = win.document;
@@ -74,7 +79,7 @@ function printLabels(names, origin) {
   doc.head.append(style);
   const sheet = doc.createElement("div");
   sheet.className = "sheet";
-  sheet.innerHTML = names.map((n) => labelSvg(n, origin)).join("");
+  sheet.innerHTML = names.map((n) => labelSvg(n, origin, version)).join("");
   doc.body.append(sheet);
   win.focus();
   win.print();
@@ -83,10 +88,10 @@ function printLabels(names, origin) {
 
 // The labels for one batch or a set of new lots, each with a download, and
 // a print button for all of them.
-export function labelSheet(names, { origin = location.origin, note = "" } = {}) {
+export function labelSheet(names, { origin = location.origin, note = "", version = CURRENT_VERSION } = {}) {
   const status = el("p", { className: "qr-status", role: "status", "aria-live": "polite" });
   const items = names.map((name) => {
-    const markup = labelSvg(name, origin);
+    const markup = labelSvg(name, origin, version);
     const href = URL.createObjectURL(new Blob([markup], { type: "image/svg+xml" }));
     return el(
       "figure",
@@ -106,7 +111,7 @@ export function labelSheet(names, { origin = location.origin, note = "" } = {}) 
       className: "btn qr-print",
       text: many ? "Print all " + names.length + " labels" : "Print label",
       onClick: () => {
-        status.textContent = printLabels(names, origin) ? "" : "Allow pop-ups for this site to print labels.";
+        status.textContent = printLabels(names, origin, version) ? "" : "Allow pop-ups for this site to print labels.";
       }
     }),
     status

@@ -250,6 +250,24 @@ describe("BeefSupplyChain — adversarial", function () {
       }
     });
 
+    it("FINDING BSC-12 (residual): a fresh deployment accepts an id disposed of on the previous one", async function () {
+      // Each contract has its own storage, so this holds for any redeploy. The
+      // fix is off chain: the portal and dashboard refuse to register an ID an
+      // earlier deployment used (earlierUse), and labels name their deployment
+      // (batchLink's version), so the verify page opens the labelled batch and
+      // flags a typed ID that matches more than one (verify-core tests).
+      const id = lot("BEEF-001");
+      await supplyChain.connect(plantA).registerBatch(id, 1000);
+      await supplyChain.connect(plantA).recordRecall(id, notice, 1);
+      await supplyChain.connect(plantA).recordDisposition(id, 3);
+      const Supply = await ethers.getContractFactory("BeefSupplyChain");
+      const next = await Supply.deploy(await registry.getAddress());
+      await next.connect(plantB).registerBatch(id, 500);
+      const reused = await next.getBatch(id);
+      expect(reused.processor).to.equal(plantB.address);
+      expect(reused.recalled).to.equal(false);
+    });
+
     it("FIXED BSC-4: the processor can still recall its batch after its credential is revoked", async function () {
       await registry.revoke(plantA.address, CRED_PROCESSOR);
       await expect(supplyChain.connect(plantA).recordRecall(LOT, notice, 1))

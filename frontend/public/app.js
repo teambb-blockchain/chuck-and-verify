@@ -18,8 +18,8 @@ import {
 import { loadAdmin } from "./admin.js";
 import { renderForSession, refreshDashboard } from "./dashboard.js";
 import "./actions.js";
-import { route, syncWork, viewBatchControl } from "./consumer.js";
-import { canonicalBatchId, isBatchId, BATCH_ID_HINT } from "./verify-core.js";
+import { route, syncWork, viewBatchControl, earlierUseOf } from "./consumer.js";
+import { canonicalBatchId, isBatchId, BATCH_ID_HINT, earlierUseMessage } from "./verify-core.js";
 import {
   gatewayUrlForCid,
   publishEncryptedForm
@@ -498,6 +498,11 @@ registerButton.onclick = async () => {
     if (!useBy || useBy <= nowSeconds || useBy > nowSeconds + 730 * 86400) {
       throw new Error(REGISTER_REVERTS.InvalidUseBy);
     }
+
+    // Each contract starts empty, so the current one would accept an ID an
+    // earlier one already used; refuse it here instead (BSC-12).
+    const usedOn = await earlierUseOf(batchName);
+    if (usedOn) throw new Error(earlierUseMessage(batchName, usedOn));
 
     const weight = BigInt(weightText);
     const batchId = stringToHex(batchName, { size: 32 });
