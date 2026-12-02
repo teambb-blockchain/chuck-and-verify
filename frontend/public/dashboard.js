@@ -190,7 +190,10 @@ function goTo(sectionId, fill = {}, focusId) {
   if (!task || !section || section.dataset.permitted === "false") return;
   for (const [id, value] of Object.entries(fill)) {
     const input = $(id);
-    if (input) input.value = value;
+    if (input) {
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
   }
   history.pushState(null, "", "/?page=work&task=" + task);
   route();
@@ -230,12 +233,12 @@ const ACTIONS = {
   close: {
     label: "Close out a batch",
     hint: "Record that a batch was sold, served or disposed of.",
-    run: (id) => goTo("custodySection", id ? { custodyBatchId: id } : {}, id ? "dispositionKind" : "custodyBatchId")
+    run: (id) => goTo("custodySection", id ? { closeBatchId: id } : {}, id ? "dispositionKind" : "closeBatchId"),
   },
   receive: {
     label: "Confirm a delivery",
     hint: "Take custody of a batch shipped to you.",
-    run: (id) => goTo("custodySection", id ? { custodyBatchId: id } : {}, id ? "confirmReceipt" : "custodyBatchId")
+    run: (id) => goTo("custodySection", id ? { receiveBatchId: id } : {}, id ? "confirmReceipt" : "receiveBatchId"),
   },
   users: {
     label: "Manage portal users",
@@ -962,21 +965,181 @@ async function backfillLocalForms() {
 }
 
 // --- Loading -----------------------------------------------------------------
+function populateInspectionBatches() {
+  const select = $("inspectBatchId");
+  const previous = select.value;
+
+  const rows = data.views.INSPECTOR?.rows || [];
+
+  const batches = rows
+    .filter(r => !r.inspected && !r.recalled &&
+      !r.disposition && !r.lotCount)
+    .map(r => r.batchId);
+
+  const ids = [...new Set(batches)].sort();
+
+  select.replaceChildren(
+    new Option(
+      ids.length ? "Select a batch for inspection"
+        : "No eligible batches available", ""
+    )
+  );
+
+  for (const id of ids) {
+    select.add(new Option(id, id));
+  }
+
+  if (ids.includes(previous)) {
+    select.value = previous;
+  }
+}
+function populateSplitBatches() {
+  const select = $("splitBatchId");
+  const previous = select.value;
+  const batches = new Set();
+
+  for (const role of ["PROCESSOR", "CUSTODIAN"]) {
+    const rows = data.views[role]?.rows || [];
+
+    if (!custodyProfile(role).split ||
+        !session.permissions.includes("custody.transfer")) {
+      continue;
+    }
+
+    for (const r of rows) {
+      if (withYou(r)) {
+        batches.add(r.batchId);
+      }
+    }
+  }
+
+  const ids = [...batches].sort();
+
+  select.replaceChildren(
+    new Option(
+      ids.length ? "Select a batch to split"
+        : "No eligible batches available", ""
+    )
+  );
+
+  for (const id of ids) {
+    select.add(new Option(id, id));
+  }
+
+  if (ids.includes(previous)) {
+    select.value = previous;
+  }
+}
+function populateRecallBatches() {
+  const select = $("recallBatchId");
+  const previous = select.value;
+
+  const rows = data.views.PROCESSOR?.rows || [];
+
+  const ids = [...new Set(
+    rows
+      .filter(r => r.processorIsYou)
+      .map(r => r.batchId)
+  )].sort();
+
+  select.replaceChildren(
+    new Option(
+      ids.length ? "Select a batch to recall"
+        : "No eligible batches available", ""
+    )
+  );
+
+  for (const id of ids) {
+    select.add(new Option(id, id));
+  }
+
+  if (ids.includes(previous)) {
+    select.value = previous;
+  }
+}
+function populateCustodyBatches() {
+  const ship = new Set();
+  const receive = new Set();
+  const close = new Set();
+
+  if (session.permissions.includes("custody.transfer")) {
+    for (const role of ["PROCESSOR", "CUSTODIAN"]) {
+      const rows = data.views[role]?.rows || [];
+      const profile = custodyProfile(role);
+
+      for (const r of rows) {
+        if (role === "CUSTODIAN" && r.incomingToYou) {
+          receive.add(r.batchId);
+        }
+
+        if (withYou(r)) {
+          if (!r.recalled && profile.ship) {
+            ship.add(r.batchId);
+          }
+
+          if (profile.close) {
+            close.add(r.batchId);
+          }
+        }
+      }
+    }
+  }
+
+  function fill(id, batches, placeholder) {
+    const select = $(id);
+    const previous = select.value;
+    const ids = [...batches].sort();
+
+    select.replaceChildren(
+      new Option(
+        ids.length ? placeholder
+          : "No eligible batches available", ""
+      )
+    );
+
+    for (const batchId of ids) {
+      select.add(new Option(batchId, batchId));
+    }
+
+    if (ids.includes(previous)) {
+      select.value = previous;
+    }
+  }
+
+  fill("custodyBatchId", ship, "Select a batch to ship");
+  fill("receiveBatchId", receive, "Select an incoming batch");
+  fill("closeBatchId", close, "Select a batch to close");
+}
 
 async function loadDashboard() {
   const run = ++loadRun;
+
   try {
-    data = await api("/api/dashboard");
+    const result = await api("/api/dashboard");
+    if (run !== loadRun) return;
+    data = result;
   } catch (error) {
     if (run !== loadRun) return;
-    panel.replaceChildren(el("p", { className: "dash-empty" }, "Your dashboard couldn't load. " + error.message));
+    panel.replaceChildren(
+      el("p", { className: "dash-empty" },
+        "Your dashboard couldn't load. " + error.message)
+    );
     return;
   }
+
+  const updated = await backfillLocalForms();
   if (run !== loadRun) return;
-  if (await backfillLocalForms()) {
-    data = await api("/api/dashboard").catch(() => data);
+
+  if (updated) {
+    const result = await api("/api/dashboard").catch(() => data);
     if (run !== loadRun) return;
+    data = result;
   }
+
+  populateInspectionBatches();
+  populateSplitBatches();
+  populateRecallBatches();
+  populateCustodyBatches();
   renderSynced(data.chain);
   renderPanel();
 }
@@ -992,7 +1155,27 @@ export function renderForSession(next) {
     !session || !next || session.address !== next.address ||
     session.roles.join() !== next.roles.join() || session.organization !== next.organization;
   session = signedIn ? next : null;
+  if (changed) {
+  loadRun++;
+  backfilled = false;
+  data = null;
+  tableState.clear();
 
+  const batchFields = [
+    "inspectBatchId",
+    "splitBatchId",
+    "recallBatchId",
+    "custodyBatchId",
+    "receiveBatchId",
+    "closeBatchId"
+  ];
+
+  for (const id of batchFields) {
+    $(id).replaceChildren(
+      new Option("No eligible batches available", "")
+    );
+  }
+}
   // data-live survives a task switch. The work view hides the card that
   // isn't open, then shows this one again when Overview is the task.
   function markLive(el, on) {

@@ -25,9 +25,24 @@ const $ = (id) => document.getElementById(id);
 // Put the ID in the field and tell listeners (the split form previews lot
 // weights from the batch ID on input).
 function fill(input, id) {
-  if (input.value === id) return;
+  if (input instanceof HTMLSelectElement) {
+    const available = [...input.options].some(
+      option => option.value === id && id !== ""
+    );
+
+    if (!available) {
+      const report = $(FIELDS[input.id]?.status);
+      if (report) {
+        report.textContent =
+          "This batch is not eligible for this action.";
+      }
+      return false;
+    }
+  }
+
   input.value = id;
   input.dispatchEvent(new Event("input", { bubbles: true }));
+  return true;
 }
 
 function tidy(input) {
@@ -54,9 +69,12 @@ for (const [inputId, { status, next }] of Object.entries(FIELDS)) {
     if (report) report.textContent = "";
     openScanner({
       onResult: (id) => {
-        fill(input, id);
-        ($(next) || input).focus();
-      },
+  if (fill(input, id)) {
+    ($(next) || input).focus();
+  } else {
+    input.focus();
+  }
+},
       onError: (message) => {
         if (report) report.textContent = message;
         button.focus();

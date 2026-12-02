@@ -7,17 +7,20 @@ import {
   createWalletClient,
   custom,
   stringToHex,
+  keccak256,
   isAddress,
   BaseError,
   ContractFunctionRevertedError
 } from "https://esm.sh/viem@2";
 import { abi } from "./abi.js";
+import { registryAbi } from "./registryAbi.js";
 import { api, fetchSession } from "./session.js";
 import { publishEncryptedForm } from "./ipfs.js";
 import {
   EXPLORER_BASE,
   REQUIRED_CHAIN_ID,
   beefSupplyChainAddress,
+  credentialRegistryAddress,
   chain,
   publicClient,
   isUserRejection
@@ -116,7 +119,6 @@ async function send({ account, walletClient, functionName, args, status, done, b
 // --- Custody -------------------------------------------------------------
 
 const custodyStatus = $("custodyStatus");
-
 async function custody(button, run, status = custodyStatus, fallback = "This batch can't be moved right now.") {
   button.disabled = true;
   try {
@@ -154,7 +156,39 @@ async function fillTransferAddresses() {
       ". It sends when you ship and receives when you confirm a delivery.";
   }
   line.hidden = !me;
-  const partners = [...directory.values()].filter((b) => b.address.toLowerCase() !== me);
+  const custodianTypes = new Set([
+  "Storage facility",
+  "Distributor",
+  "Carrier",
+  "Retailer",
+  "Restaurant"
+]);
+
+const candidates = [...directory.values()].filter(b =>
+  custodianTypes.has(b.type) &&
+  isAddress(b.address) &&
+  b.address.toLowerCase() !== me
+);
+
+const partners = [];
+const roleHash = keccak256(stringToHex("CUSTODIAN"));
+
+for (const business of candidates) {
+  try {
+    const valid = await publicClient.readContract({
+      address: credentialRegistryAddress,
+      abi: registryAbi,
+      functionName: "isValid",
+      args: [business.address, roleHash]
+    });
+
+    if (valid) partners.push(business);
+  } catch (error) {
+    console.error("Credential check failed:", error);
+  }
+}
+
+partners.sort((a, b) => a.name.localeCompare(b.name));
   custodyToPick.replaceChildren(
     new Option(partners.length ? "Choose a business" : "No businesses listed yet", ""),
     ...partners.map((b) => new Option(businessLine(b) + (b.type ? " (" + b.type + ")" : ""), b.address))
@@ -212,7 +246,7 @@ $("recordShipment").onclick = () =>
 
 $("confirmReceipt").onclick = () =>
   custody($("confirmReceipt"), async () => {
-    const batch = batchIdFrom("custodyBatchId");
+    const batch = batchIdFrom("receiveBatchId");
     const wallet = await walletOnDidLab();
     const me = await whoIs(wallet.account);
     const ok = confirm(
@@ -236,7 +270,7 @@ $("confirmReceipt").onclick = () =>
 
 $("recordDisposition").onclick = () =>
   custody($("recordDisposition"), async () => {
-    const batch = batchIdFrom("custodyBatchId");
+    const batch = batchIdFrom("closeBatchId");
     const kind = Number($("dispositionKind").value);
     if (!DISPOSITION_TEXT[kind]) throw new Error("Choose a final status.");
     if (!confirm("Record " + batch.name + " as \"" + DISPOSITION_TEXT[kind] + "\"? This can't be undone, and the batch can't be shipped or split afterward.")) return;
@@ -443,7 +477,7 @@ recallButton.onclick = async () => {
         body: JSON.stringify({ kind: "recall", batchId: batch.name, bundle })
       })
         .then(refreshDashboard)
-        .catch(() => {});
+        .catch(() => { });
     }
   } catch (error) {
     if (isUserRejection(error)) {

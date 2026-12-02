@@ -143,6 +143,34 @@ select {
   font: inherit;
   line-height: 1.4;
 }
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker(select) {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  select option {
+    padding: 8px 12px;
+  }
+
+  select option:hover,
+  select option:focus,
+  select option:checked {
+    background: #203d32;
+    color: #ffffff;
+  }
+
+  select::picker-icon {
+    color: #203d32;
+  }
+}
 
 .form-file { margin-top: var(--space-1); }
 
