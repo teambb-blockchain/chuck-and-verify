@@ -1480,6 +1480,15 @@ const WORK_TASKS = {
 };
 const WORK_SECTIONS = Object.values(WORK_TASKS).map((task) => task.section);
 
+// A citation link (#ref-3) or /?page=about#references fires popstate too:
+// land on the fragment's target rather than the top of the page.
+function scrollToFragment() {
+  const id = location.hash ? decodeURIComponent(location.hash.slice(1)) : "";
+  const target = id && document.getElementById(id);
+  if (target && !target.closest("[hidden]")) target.scrollIntoView();
+  else window.scrollTo(0, 0);
+}
+
 function showView(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
 }
@@ -1570,7 +1579,7 @@ export async function route() {
   if (page) {
     showView(PAGES[page].view);
     document.title = PAGES[page].title;
-    window.scrollTo(0, 0);
+    scrollToFragment();
     return;
   }
 

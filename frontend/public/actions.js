@@ -119,6 +119,7 @@ async function send({ account, walletClient, functionName, args, status, done, b
 // --- Custody -------------------------------------------------------------
 
 const custodyStatus = $("custodyStatus");
+
 async function custody(button, run, status = custodyStatus, fallback = "This batch can't be moved right now.") {
   button.disabled = true;
   try {
@@ -146,7 +147,34 @@ async function whoIs(address) {
   return directory.get(String(address || "").toLowerCase()) || null;
 }
 
+// Only a wallet with a valid CUSTODIAN credential can confirm a delivery,
+// so the Ship to list offers just those. The checks run together. If the
+// chain can't be reached, offer the whole directory rather than nothing:
+// the contract still refuses a receipt from the wrong wallet.
+const CUSTODIAN = keccak256(stringToHex("CUSTODIAN"));
+async function custodianPartners(directory, me) {
+  const others = [...directory.values()].filter((b) => isAddress(b.address) && b.address.toLowerCase() !== me);
+  const checks = await Promise.allSettled(
+    others.map((b) =>
+      publicClient.readContract({
+        address: credentialRegistryAddress,
+        abi: registryAbi,
+        functionName: "isValid",
+        args: [b.address, CUSTODIAN]
+      })
+    )
+  );
+  const failed = checks.filter((c) => c.status === "rejected");
+  if (failed.length) console.error("Credential check failed:", failed[0].reason);
+  const partners = failed.length === checks.length ? others : others.filter((_, i) => checks[i].value === true);
+  return partners.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// The form fills on load and again on first use after sign-in. The later
+// call wins, even when the earlier one's chain checks finish last.
+let transferRun = 0;
 async function fillTransferAddresses() {
+  const run = ++transferRun;
   const [session, directory] = await Promise.all([fetchSession().catch(() => null), loadDirectory()]);
   const me = session?.address ? session.address.toLowerCase() : "";
   const line = $("custodyWallet");
@@ -156,39 +184,8 @@ async function fillTransferAddresses() {
       ". It sends when you ship and receives when you confirm a delivery.";
   }
   line.hidden = !me;
-  const custodianTypes = new Set([
-  "Storage facility",
-  "Distributor",
-  "Carrier",
-  "Retailer",
-  "Restaurant"
-]);
-
-const candidates = [...directory.values()].filter(b =>
-  custodianTypes.has(b.type) &&
-  isAddress(b.address) &&
-  b.address.toLowerCase() !== me
-);
-
-const partners = [];
-const roleHash = keccak256(stringToHex("CUSTODIAN"));
-
-for (const business of candidates) {
-  try {
-    const valid = await publicClient.readContract({
-      address: credentialRegistryAddress,
-      abi: registryAbi,
-      functionName: "isValid",
-      args: [business.address, roleHash]
-    });
-
-    if (valid) partners.push(business);
-  } catch (error) {
-    console.error("Credential check failed:", error);
-  }
-}
-
-partners.sort((a, b) => a.name.localeCompare(b.name));
+  const partners = await custodianPartners(directory, me);
+  if (run !== transferRun) return;
   custodyToPick.replaceChildren(
     new Option(partners.length ? "Choose a business" : "No businesses listed yet", ""),
     ...partners.map((b) => new Option(businessLine(b) + (b.type ? " (" + b.type + ")" : ""), b.address))
@@ -477,7 +474,7 @@ recallButton.onclick = async () => {
         body: JSON.stringify({ kind: "recall", batchId: batch.name, bundle })
       })
         .then(refreshDashboard)
-        .catch(() => { });
+        .catch(() => {});
     }
   } catch (error) {
     if (isUserRejection(error)) {

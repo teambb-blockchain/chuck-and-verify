@@ -143,40 +143,35 @@ select {
   font: inherit;
   line-height: 1.4;
 }
+/* Your work's dropdowns get the brand picker where the browser can style
+   one (Chromium's customizable select); elsewhere they stay native. */
 @supports (appearance: base-select) {
-  select,
-  select::picker(select) {
+  .work select,
+  .work select::picker(select) {
     appearance: base-select;
   }
-
-  select::picker(select) {
+  .work select::picker(select) {
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--surface);
     color: var(--text);
   }
-
-  select option {
-    padding: 8px 12px;
+  .work select option { padding: 8px 12px; }
+  .work select option:hover,
+  .work select option:focus,
+  .work select option:checked {
+    background: var(--forest);
+    color: var(--surface);
   }
-
-  select option:hover,
-  select option:focus,
-  select option:checked {
-    background: #203d32;
-    color: #ffffff;
-  }
-
-  select::picker-icon {
-    color: #203d32;
-  }
+  .work select::picker-icon { color: var(--forest); }
 }
 
 .form-file { margin-top: var(--space-1); }
 
 /* Batch ID field with a scan button (workScan.js). */
 .id-scan { display: flex; gap: 8px; align-items: stretch; }
-.id-scan input { flex: 1 1 auto; min-width: 0; }
+.id-scan input,
+.id-scan select { flex: 1 1 auto; min-width: 0; }
 .id-scan-btn {
   flex: 0 0 auto;
   width: 44px;
@@ -2318,3 +2313,21 @@ button.proof-explorer { border: none; padding: 0 16px; font-family: var(--font-b
   color: var(--ink-3);
 }
 .info-points strong { color: var(--ink); }
+
+/* About: numbered citations and the References list they point to. */
+.cite { font-size: 0.7em; line-height: 0; vertical-align: super; margin-left: 1px; white-space: nowrap; }
+.cite a { color: var(--brand); text-decoration: none; font-weight: 500; }
+.cite a:hover, .cite a:focus-visible { text-decoration: underline; }
+.info-refs {
+  margin: 0;
+  padding-left: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+.info-refs li { padding-left: 4px; scroll-margin-top: 96px; }
+.info-refs li:target { background: var(--brand-tint); border-radius: 8px; }
+.info-refs cite { font-style: italic; }
+.info-refs a { color: var(--brand); overflow-wrap: anywhere; }

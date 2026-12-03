@@ -10,28 +10,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Big+Shoulders+Display:wght@700;800&display=swap">
-  <link rel="stylesheet" href="/frontend/public/styles.css?v=07bc4e70f9">
+  <link rel="stylesheet" href="/frontend/public/styles.css?v=5ebbf71f34">
   <!-- asset-versions:start -->
   <script type="importmap">
   {
     "imports": {
-      "/frontend/public/abi.js": "/frontend/public/abi.js?v=c9749c34ce",
-      "/frontend/public/actions.js": "/frontend/public/actions.js?v=df0f36de26",
-      "/frontend/public/admin.js": "/frontend/public/admin.js?v=05e70a71e8",
-      "/frontend/public/app.js": "/frontend/public/app.js?v=796cd359f8",
-      "/frontend/public/chain.js": "/frontend/public/chain.js?v=4b38c16d28",
-      "/frontend/public/consumer.js": "/frontend/public/consumer.js?v=04e2df01b4",
-      "/frontend/public/dashboard.js": "/frontend/public/dashboard.js?v=5600a0358e",
-      "/frontend/public/ipfs.js": "/frontend/public/ipfs.js?v=59b4fe27dd",
-      "/frontend/public/qr.js": "/frontend/public/qr.js?v=2d81380508",
-      "/frontend/public/registryAbi.js": "/frontend/public/registryAbi.js?v=2d8fa4d01b",
-      "/frontend/public/routemap.js": "/frontend/public/routemap.js?v=3d955a2533",
-      "/frontend/public/scan.js": "/frontend/public/scan.js?v=f3a21c738b",
-      "/frontend/public/session.js": "/frontend/public/session.js?v=1410aecd75",
-      "/frontend/public/slides.js": "/frontend/public/slides.js?v=5788395fc9",
-      "/frontend/public/temperatureAbi.js": "/frontend/public/temperatureAbi.js?v=d8aeaee180",
-      "/frontend/public/verify-core.js": "/frontend/public/verify-core.js?v=22a13c0710",
-      "/frontend/public/workScan.js": "/frontend/public/workScan.js?v=ec33e6cdf0"
+      "/frontend/public/abi.js": "/frontend/public/abi.js?v=aecf0ab437",
+      "/frontend/public/actions.js": "/frontend/public/actions.js?v=fcbea051c6",
+      "/frontend/public/admin.js": "/frontend/public/admin.js?v=a1fdd8c467",
+      "/frontend/public/app.js": "/frontend/public/app.js?v=891fd868aa",
+      "/frontend/public/chain.js": "/frontend/public/chain.js?v=9d94ac78ae",
+      "/frontend/public/consumer.js": "/frontend/public/consumer.js?v=445fa13f80",
+      "/frontend/public/dashboard.js": "/frontend/public/dashboard.js?v=ca34dcc4bf",
+      "/frontend/public/ipfs.js": "/frontend/public/ipfs.js?v=93f5458b4e",
+      "/frontend/public/qr.js": "/frontend/public/qr.js?v=ae3c1af0ce",
+      "/frontend/public/registryAbi.js": "/frontend/public/registryAbi.js?v=3f9db4a2f2",
+      "/frontend/public/routemap.js": "/frontend/public/routemap.js?v=330e53079e",
+      "/frontend/public/scan.js": "/frontend/public/scan.js?v=c24089cf8f",
+      "/frontend/public/session.js": "/frontend/public/session.js?v=01e4d8c8e0",
+      "/frontend/public/slides.js": "/frontend/public/slides.js?v=7a84acb1e9",
+      "/frontend/public/temperatureAbi.js": "/frontend/public/temperatureAbi.js?v=6fc02b936d",
+      "/frontend/public/verify-core.js": "/frontend/public/verify-core.js?v=f6d94891d7",
+      "/frontend/public/workScan.js": "/frontend/public/workScan.js?v=98c3053d7d"
     }
   }
   </script>
@@ -277,29 +277,14 @@
             <div class="field-row">
               <div class="field">
                 <label for="inspectBatchId">Batch ID</label>
-<div class="id-scan">
-  <select id="inspectBatchId">
-    <option value="">Select a batch for inspection</option>
-  </select>
-  <button type="button" class="id-scan-btn"
-    data-scan-for="inspectBatchId"
-    aria-label="Scan batch label"
-    title="Scan batch label" hidden>
-    <svg width="18" height="18" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" stroke-width="1.9"
-      stroke-linecap="round" stroke-linejoin="round"
-      aria-hidden="true">
-      <path d="M4 8V6a2 2 0 0 1 2-2h2"></path>
-      <path d="M16 4h2a2 2 0 0 1 2 2v2"></path>
-      <path d="M20 16v2a2 2 0 0 1-2 2h-2"></path>
-      <path d="M8 20H6a2 2 0 0 1-2-2v-2"></path>
-      <rect x="8" y="8" width="3" height="3"></rect>
-      <rect x="13" y="8" width="3" height="3"></rect>
-      <rect x="8" y="13" width="3" height="3"></rect>
-      <path d="M13 13h3v3"></path>
-    </svg>
-  </button>
-</div>
+                <div class="id-scan">
+                  <select id="inspectBatchId">
+                    <option value="">Select a batch for inspection</option>
+                  </select>
+                  <button type="button" class="id-scan-btn" data-scan-for="inspectBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="inspectResult">Result</label>
@@ -326,67 +311,57 @@
               <div class="custody-step">
                 <h3>Ship it</h3>
                 <div class="field">
+                  <label for="custodyBatchId">Batch ID</label>
+                  <div class="id-scan">
+                    <select id="custodyBatchId">
+                      <option value="">Select a batch to ship</option>
+                    </select>
+                    <button type="button" class="id-scan-btn" data-scan-for="custodyBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                    </button>
+                  </div>
+                </div>
                 <div class="field">
-  <label for="custodyBatchId">Batch ID</label>
-  <div class="id-scan">
-    <select id="custodyBatchId">
-      <option value="">Select a batch to ship</option>
-    </select>
-    <button type="button" class="id-scan-btn"
-      data-scan-for="custodyBatchId"
-      aria-label="Scan batch label"
-      title="Scan batch label" hidden>
-      <svg width="18" height="18" viewBox="0 0 24 24"
-        fill="none" stroke="currentColor" stroke-width="1.9"
-        stroke-linecap="round" stroke-linejoin="round"
-        aria-hidden="true">
-        <path d="M4 8V6a2 2 0 0 1 2-2h2"></path>
-        <path d="M16 4h2a2 2 0 0 1 2 2v2"></path>
-        <path d="M20 16v2a2 2 0 0 1-2 2h-2"></path>
-        <path d="M8 20H6a2 2 0 0 1-2-2v-2"></path>
-        <rect x="8" y="8" width="3" height="3"></rect>
-        <rect x="13" y="8" width="3" height="3"></rect>
-        <rect x="8" y="13" width="3" height="3"></rect>
-        <path d="M13 13h3v3"></path>
-      </svg>
-    </button>
-  </div>
-</div>
-
-<div class="field">
-  <label for="custodyToPick">Shipping destination</label>
-  <select id="custodyToPick">
-    <option value="">Choose a business</option>
-  </select>
-</div>
-
-<div class="field">
-  <label for="custodyTo">Receiving wallet</label>
-  <input id="custodyTo" pattern="0x[0-9a-fA-F]{40}"
-    autocomplete="off" spellcheck="false" placeholder="0x…">
-</div>
+                  <label for="custodyToPick">Shipping destination</label>
+                  <select id="custodyToPick">
+                    <option value="">Choose a business</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="custodyTo">Receiving wallet</label>
+                  <input id="custodyTo" pattern="0x[0-9a-fA-F]{40}" autocomplete="off" spellcheck="false" placeholder="0x…">
                 </div>
                 <button id="recordShipment" class="btn btn-accent" type="button">Record shipment</button>
               </div>
               <div class="custody-step">
                 <h3>Receive it</h3>
                 <div class="field">
-  <label for="receiveBatchId">Batch ID</label>
-  <select id="receiveBatchId">
-    <option value="">Select an incoming batch</option>
-  </select>
-</div>
+                  <label for="receiveBatchId">Batch ID</label>
+                  <div class="id-scan">
+                    <select id="receiveBatchId">
+                      <option value="">Select an incoming batch</option>
+                    </select>
+                    <button type="button" class="id-scan-btn" data-scan-for="receiveBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                    </button>
+                  </div>
+                </div>
                 <p class="muted">When a batch shipped to you arrives, confirm it to take custody.</p>
                 <button id="confirmReceipt" class="btn btn-accent" type="button">Confirm receipt</button>
               </div>
               <div class="custody-step">
                 <h3>Close it out</h3>
                 <div class="field">
-  <label for="closeBatchId">Batch ID</label>
-  <select id="closeBatchId">
-    <option value="">Select a batch to close</option>
-  </select>
-</div>
+                  <label for="closeBatchId">Batch ID</label>
+                  <div class="id-scan">
+                    <select id="closeBatchId">
+                      <option value="">Select a batch to close</option>
+                    </select>
+                    <button type="button" class="id-scan-btn" data-scan-for="closeBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                    </button>
+                  </div>
+                </div>
                 <div class="field">
                   <label for="dispositionKind">Final status</label>
                   <select id="dispositionKind">
@@ -409,28 +384,13 @@
               <div class="field">
                 <label for="splitBatchId">Batch ID</label>
                 <div class="id-scan">
-  <select id="splitBatchId">
-    <option value="">Select a batch to split</option>
-  </select>
-  <button type="button" class="id-scan-btn"
-    data-scan-for="splitBatchId"
-    aria-label="Scan batch label"
-    title="Scan batch label" hidden>
-    <svg width="18" height="18" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" stroke-width="1.9"
-      stroke-linecap="round" stroke-linejoin="round"
-      aria-hidden="true">
-      <path d="M4 8V6a2 2 0 0 1 2-2h2"></path>
-      <path d="M16 4h2a2 2 0 0 1 2 2v2"></path>
-      <path d="M20 16v2a2 2 0 0 1-2 2h-2"></path>
-      <path d="M8 20H6a2 2 0 0 1-2-2v-2"></path>
-      <rect x="8" y="8" width="3" height="3"></rect>
-      <rect x="13" y="8" width="3" height="3"></rect>
-      <rect x="8" y="13" width="3" height="3"></rect>
-      <path d="M13 13h3v3"></path>
-    </svg>
-  </button>
-</div>
+                  <select id="splitBatchId">
+                    <option value="">Select a batch to split</option>
+                  </select>
+                  <button type="button" class="id-scan-btn" data-scan-for="splitBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="splitCount">Number of lots</label>
@@ -458,28 +418,13 @@
               <div class="field">
                 <label for="recallBatchId">Batch ID</label>
                 <div class="id-scan">
-  <select id="recallBatchId">
-    <option value="">Select a batch to recall</option>
-  </select>
-  <button type="button" class="id-scan-btn"
-    data-scan-for="recallBatchId"
-    aria-label="Scan batch label"
-    title="Scan batch label" hidden>
-    <svg width="18" height="18" viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" stroke-width="1.9"
-      stroke-linecap="round" stroke-linejoin="round"
-      aria-hidden="true">
-      <path d="M4 8V6a2 2 0 0 1 2-2h2"></path>
-      <path d="M16 4h2a2 2 0 0 1 2 2v2"></path>
-      <path d="M20 16v2a2 2 0 0 1-2 2h-2"></path>
-      <path d="M8 20H6a2 2 0 0 1-2-2v-2"></path>
-      <rect x="8" y="8" width="3" height="3"></rect>
-      <rect x="13" y="8" width="3" height="3"></rect>
-      <rect x="8" y="13" width="3" height="3"></rect>
-      <path d="M13 13h3v3"></path>
-    </svg>
-  </button>
-</div>
+                  <select id="recallBatchId">
+                    <option value="">Select a batch to recall</option>
+                  </select>
+                  <button type="button" class="id-scan-btn" data-scan-for="recallBatchId" aria-label="Scan batch label" title="Scan batch label" hidden>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"></path><path d="M16 4h2a2 2 0 0 1 2 2v2"></path><path d="M20 16v2a2 2 0 0 1-2 2h-2"></path><path d="M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="3" height="3"></rect><rect x="13" y="8" width="3" height="3"></rect><rect x="8" y="13" width="3" height="3"></rect><path d="M13 13h3v3"></path></svg>
+                  </button>
+                </div>
               </div>
               <div class="field">
                 <label for="recallClass">Class</label>
@@ -605,8 +550,8 @@
         <section class="info-section" aria-labelledby="aboutProblem">
           <h2 id="aboutProblem">The problem</h2>
           <p>Beef passes through several stages and organizations before it reaches you. Distributors, retailers, restaurants and shoppers all depend on inspection records to know the meat was inspected and is safe to eat. But those records can be altered, forged or falsely claimed, and it's hard to tell whether they're genuine.</p>
-          <p>In September 2026, the USDA's Food Safety and Inspection Service issued a Class I recall because more than 167,000 pounds of meat carried a false mark of USDA inspection. Retailers and restaurants bought it without knowing the inspection claim was unreliable (<a href="https://www.fsis.usda.gov/recalls-alerts/star-meat-delivery-inc--recalls-raw-pork-beef-and-goat-products-produced-without">FSIS recall notice</a>).</p>
-          <p>Temperature matters too. Federal rules set safe temperatures for storing and moving beef, but no one outside a handoff can check that they were followed. Whoever holds the beef is both responsible for it and reporting on it, which gives them a reason to shade the truth. The result is health risks, financial losses, disruptive recalls and lost trust.</p>
+          <p>In September 2026, the USDA's Food Safety and Inspection Service issued a Class I recall because more than 167,000 pounds of meat carried a false mark of USDA inspection. Retailers and restaurants bought it without knowing the inspection claim was unreliable.<sup class="cite"><a href="#ref-1" aria-label="Source 1">[1]</a></sup><sup class="cite"><a href="#ref-2" aria-label="Source 2">[2]</a></sup></p>
+          <p>Temperature matters too. Federal food-safety guidance sets safe temperatures for storing and moving beef<sup class="cite"><a href="#ref-3" aria-label="Source 3">[3]</a></sup><sup class="cite"><a href="#ref-4" aria-label="Source 4">[4]</a></sup>, but no one outside a handoff can check that they were followed. Whoever holds the beef is both responsible for it and reporting on it, which gives them a reason to shade the truth. The result is health risks, financial losses, disruptive recalls and lost trust.</p>
 
 <section class="info-section" aria-labelledby="ourStory">
   <h2 id="ourStory">Our Story</h2>
@@ -618,7 +563,7 @@
     reaching consumers. Each organization is responsible for recording
     different parts of that journey, from inspections to storage and
     delivery. When those records are scattered across separate systems,
-    tracing a product becomes difficult, especially during a recall.
+    tracing a product becomes difficult, especially during a recall.<sup class="cite"><a href="#ref-5" aria-label="Source 5">[5]</a></sup>
     The challenge is not simply collecting information, but making
     sure businesses and consumers can verify its history without
     depending entirely on the organization that provided it.
@@ -627,14 +572,14 @@
   <h3>Existing Blockchain Solutions</h3>
   <p>
     Blockchain-based food traceability is already being explored
-    through platforms such as IBM Food Trust, which has been used
+    through platforms such as IBM Food Trust<sup class="cite"><a href="#ref-6" aria-label="Source 6">[6]</a></sup>, which has been used
     to share supply chain information among participating businesses.
     These approaches demonstrate how a shared record can improve
     traceability and help organizations investigate problems more
-    efficiently. However, adopting such systems can involve costs,
+    efficiently.<sup class="cite"><a href="#ref-5" aria-label="Source 5">[5]</a></sup> However, adopting such systems can involve costs,
     technical expertise, and integration with existing business
     processes. Smaller businesses may find these requirements
-    especially challenging. This creates an opportunity for solutions
+    especially challenging.<sup class="cite"><a href="#ref-7" aria-label="Source 7">[7]</a></sup> This creates an opportunity for solutions
     that make trustworthy product verification easier to understand
     and use.
   </p>
@@ -660,12 +605,12 @@
         <section class="info-section" aria-labelledby="aboutWhy">
           <h2 id="aboutWhy">Why it has to be on a blockchain</h2>
           <ul class="info-points">
-            <li><strong>No single point of failure.</strong> A central database run by one agency can be changed by mistake or by someone who breaks in. A blockchain record can't be altered once it's written, by the USDA or anyone else.</li>
+            <li><strong>No single point of failure.</strong> A central database run by one agency can be changed by mistake or by someone who breaks in. A blockchain record can't be altered once it's written, by the USDA or anyone else.<sup class="cite"><a href="#ref-8" aria-label="Source 8">[8]</a></sup></li>
             <li><strong>No single party to trust.</strong> A central database asks everyone in the supply chain to trust the agency that runs it, on top of the businesses supplying the records. Here, every party reads the same shared record.</li>
             <li><strong>A clear trail deters fraud.</strong> The party most tempted to fudge a record is the one reporting on itself. Because every step is tied to who recorded it, the same party showing up again and again in recalls is easy to spot.</li>
             <li><strong>Only certified parties can write.</strong> Each step must come from a business holding an active credential for its role, and a credential can be revoked if it's misused.</li>
           </ul>
-          <p>A blockchain doesn't remove the temptation to cheat. It makes fraud harder to commit and easier to see when it happens.</p>
+          <p>A blockchain doesn't remove the temptation to cheat. It makes fraud harder to commit and easier to see when it happens.<sup class="cite"><a href="#ref-9" aria-label="Source 9">[9]</a></sup></p>
         </section>
 
         <section class="info-section" aria-labelledby="aboutCheck">
@@ -698,7 +643,7 @@
       A consensus mechanism is how blockchain participants
       agree on valid transactions and their order. It helps
       maintain a consistent shared history without relying
-      on one organization to approve every record.
+      on one organization to approve every record.<sup class="cite"><a href="#ref-8" aria-label="Source 8">[8]</a></sup>
     </p>
   </details>
 
@@ -709,7 +654,7 @@
       system's ability to reach agreement even when some
       participants fail, send conflicting messages, or
       behave dishonestly. The number of failures a network
-      can tolerate depends on its consensus design.
+      can tolerate depends on its consensus design.<sup class="cite"><a href="#ref-10" aria-label="Source 10">[10]</a></sup>
     </p>
   </details>
 
@@ -744,10 +689,26 @@
       to verify and changes harder to hide, but it
       cannot guarantee that the original information
       was accurate. Physical inspections and proper
-      food handling remain essential.
+      food handling remain essential.<sup class="cite"><a href="#ref-9" aria-label="Source 9">[9]</a></sup>
     </p>
   </details>
 </section>
+
+        <section class="info-section" id="references" aria-labelledby="aboutRefs">
+          <h2 id="aboutRefs">References</h2>
+          <ol class="info-refs">
+            <li id="ref-1">U.S. Department of Agriculture, Food Safety and Inspection Service. (2026, September 22). <cite>Star Meat Delivery Inc. recalls raw pork, beef, and goat products produced without the benefit of inspection</cite>. <a href="https://www.fsis.usda.gov/recalls-alerts/star-meat-delivery-inc--recalls-raw-pork-beef-and-goat-products-produced-without">fsis.usda.gov</a></li>
+            <li id="ref-2">U.S. Department of Agriculture, Food Safety and Inspection Service. (2023). <cite>Recall of meat and poultry products</cite> (FSIS Directive 8080.1, Rev. 8). <a href="https://www.fsis.usda.gov/policy/fsis-directives/8080.1">fsis.usda.gov</a></li>
+            <li id="ref-3">U.S. Department of Agriculture, Food Safety and Inspection Service. (n.d.). <cite>Refrigeration and food safety</cite>. <a href="https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/refrigeration">fsis.usda.gov</a></li>
+            <li id="ref-4">U.S. Department of Agriculture, Food Safety and Inspection Service. (2003, August 4). <cite>FSIS safety and security guidelines for the transportation and distribution of meat, poultry, and egg products</cite>. Federal Register. <a href="https://www.federalregister.gov/documents/2003/08/04/03-19659/fsis-safety-and-security-guidelines-for-the-transportation-and-distribution-of-meat-poultry-and-egg">federalregister.gov</a></li>
+            <li id="ref-5">Kamath, R. (2018). Food traceability on blockchain: Walmart&rsquo;s pork and mango pilots with IBM. <cite>The Journal of the British Blockchain Association, 1</cite>(1). <a href="https://doi.org/10.31585/jbba-1-1-(10)2018">doi.org/10.31585/jbba-1-1-(10)2018</a></li>
+            <li id="ref-6">IBM. (n.d.). <cite>IBM Food Trust</cite>. <a href="https://www.ibm.com/food">ibm.com/food</a></li>
+            <li id="ref-7">Kamilaris, A., Fonts, A., &amp; Prenafeta-Bold&uacute;, F. X. (2019). The rise of blockchain technology in agriculture and food supply chains. <cite>Trends in Food Science &amp; Technology, 91</cite>, 640&ndash;652. <a href="https://doi.org/10.1016/j.tifs.2019.07.034">doi.org/10.1016/j.tifs.2019.07.034</a></li>
+            <li id="ref-8">Nakamoto, S. (2008). <cite>Bitcoin: A peer-to-peer electronic cash system</cite>. <a href="https://bitcoin.org/bitcoin.pdf">bitcoin.org/bitcoin.pdf</a></li>
+            <li id="ref-9">Caldarelli, G. (2020). Understanding the blockchain oracle problem: A call for action. <cite>Information, 11</cite>(11), 509. <a href="https://doi.org/10.3390/info11110509">doi.org/10.3390/info11110509</a></li>
+            <li id="ref-10">Lamport, L., Shostak, R., &amp; Pease, M. (1982). The Byzantine generals problem. <cite>ACM Transactions on Programming Languages and Systems, 4</cite>(3), 382&ndash;401. <a href="https://doi.org/10.1145/357172.357176">doi.org/10.1145/357172.357176</a></li>
+          </ol>
+        </section>
 
         <p class="info-cta" style="margin-top: 32px;">
   <a class="btn-primary" href="/" data-home>Check a batch</a>
@@ -802,6 +763,6 @@
     </footer>
   </div>
 
-  <script type="module" src="/frontend/public/app.js?v=796cd359f8"></script>
+  <script type="module" src="/frontend/public/app.js?v=891fd868aa"></script>
 </body>
 </html>

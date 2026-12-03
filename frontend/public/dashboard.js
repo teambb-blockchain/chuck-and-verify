@@ -191,9 +191,9 @@ function goTo(sectionId, fill = {}, focusId) {
   for (const [id, value] of Object.entries(fill)) {
     const input = $(id);
     if (input) {
-  input.value = value;
-  input.dispatchEvent(new Event("input", { bubbles: true }));
-}
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
   }
   history.pushState(null, "", "/?page=work&task=" + task);
   route();
@@ -965,150 +965,55 @@ async function backfillLocalForms() {
 }
 
 // --- Loading -----------------------------------------------------------------
-function populateInspectionBatches() {
-  const select = $("inspectBatchId");
+// The Batch ID dropdowns under Your work list only the batches each step
+// can take, by the same rules as the row buttons (rowAction), so a row's
+// button always lands on a batch its form lists. A choice that is still
+// eligible survives a refresh.
+const BATCH_FIELDS = {
+  inspectBatchId: "Select a batch for inspection",
+  custodyBatchId: "Select a batch to ship",
+  receiveBatchId: "Select an incoming batch",
+  closeBatchId: "Select a batch to close",
+  splitBatchId: "Select a batch to split",
+  recallBatchId: "Select a batch to recall"
+};
+
+function fillBatchField(id, batchIds) {
+  const select = $(id);
   const previous = select.value;
-
-  const rows = data.views.INSPECTOR?.rows || [];
-
-  const batches = rows
-    .filter(r => !r.inspected && !r.recalled &&
-      !r.disposition && !r.lotCount)
-    .map(r => r.batchId);
-
-  const ids = [...new Set(batches)].sort();
-
+  const ids = [...new Set(batchIds)].sort();
   select.replaceChildren(
-    new Option(
-      ids.length ? "Select a batch for inspection"
-        : "No eligible batches available", ""
-    )
+    new Option(ids.length ? BATCH_FIELDS[id] : "No eligible batches available", ""),
+    ...ids.map((batchId) => new Option(batchId, batchId))
   );
-
-  for (const id of ids) {
-    select.add(new Option(id, id));
-  }
-
-  if (ids.includes(previous)) {
-    select.value = previous;
-  }
+  if (ids.includes(previous)) select.value = previous;
 }
-function populateSplitBatches() {
-  const select = $("splitBatchId");
-  const previous = select.value;
-  const batches = new Set();
 
-  for (const role of ["PROCESSOR", "CUSTODIAN"]) {
-    const rows = data.views[role]?.rows || [];
-
-    if (!custodyProfile(role).split ||
-        !session.permissions.includes("custody.transfer")) {
-      continue;
-    }
-
-    for (const r of rows) {
-      if (withYou(r)) {
-        batches.add(r.batchId);
-      }
-    }
-  }
-
-  const ids = [...batches].sort();
-
-  select.replaceChildren(
-    new Option(
-      ids.length ? "Select a batch to split"
-        : "No eligible batches available", ""
-    )
-  );
-
-  for (const id of ids) {
-    select.add(new Option(id, id));
-  }
-
-  if (ids.includes(previous)) {
-    select.value = previous;
-  }
-}
-function populateRecallBatches() {
-  const select = $("recallBatchId");
-  const previous = select.value;
-
-  const rows = data.views.PROCESSOR?.rows || [];
-
-  const ids = [...new Set(
-    rows
-      .filter(r => r.processorIsYou)
-      .map(r => r.batchId)
-  )].sort();
-
-  select.replaceChildren(
-    new Option(
-      ids.length ? "Select a batch to recall"
-        : "No eligible batches available", ""
-    )
-  );
-
-  for (const id of ids) {
-    select.add(new Option(id, id));
-  }
-
-  if (ids.includes(previous)) {
-    select.value = previous;
-  }
-}
-function populateCustodyBatches() {
-  const ship = new Set();
-  const receive = new Set();
-  const close = new Set();
-
-  if (session.permissions.includes("custody.transfer")) {
+function populateBatchFields() {
+  const rows = (role) => data.views[role]?.rows || [];
+  const moves = session.permissions.includes("custody.transfer");
+  const eligible = { custodyBatchId: [], receiveBatchId: [], closeBatchId: [], splitBatchId: [] };
+  if (moves) {
     for (const role of ["PROCESSOR", "CUSTODIAN"]) {
-      const rows = data.views[role]?.rows || [];
       const profile = custodyProfile(role);
-
-      for (const r of rows) {
-        if (role === "CUSTODIAN" && r.incomingToYou) {
-          receive.add(r.batchId);
-        }
-
-        if (withYou(r)) {
-          if (!r.recalled && profile.ship) {
-            ship.add(r.batchId);
-          }
-
-          if (profile.close) {
-            close.add(r.batchId);
-          }
-        }
+      for (const r of rows(role)) {
+        if (role === "CUSTODIAN" && r.incomingToYou) eligible.receiveBatchId.push(r.batchId);
+        if (!withYou(r)) continue;
+        if (!r.recalled && profile.ship) eligible.custodyBatchId.push(r.batchId);
+        if (profile.split) eligible.splitBatchId.push(r.batchId);
+        if (profile.close) eligible.closeBatchId.push(r.batchId);
       }
     }
   }
+  // The contract inspects a split or closed-out batch too; only lots can't
+  // be, and the server leaves them out of this view.
+  fillBatchField("inspectBatchId", rows("INSPECTOR").filter((r) => !r.inspected && !r.recalled).map((r) => r.batchId));
+  fillBatchField("recallBatchId", rows("PROCESSOR").filter((r) => r.processorIsYou).map((r) => r.batchId));
+  for (const [id, batchIds] of Object.entries(eligible)) fillBatchField(id, batchIds);
+}
 
-  function fill(id, batches, placeholder) {
-    const select = $(id);
-    const previous = select.value;
-    const ids = [...batches].sort();
-
-    select.replaceChildren(
-      new Option(
-        ids.length ? placeholder
-          : "No eligible batches available", ""
-      )
-    );
-
-    for (const batchId of ids) {
-      select.add(new Option(batchId, batchId));
-    }
-
-    if (ids.includes(previous)) {
-      select.value = previous;
-    }
-  }
-
-  fill("custodyBatchId", ship, "Select a batch to ship");
-  fill("receiveBatchId", receive, "Select an incoming batch");
-  fill("closeBatchId", close, "Select a batch to close");
+function clearBatchFields() {
+  for (const id of Object.keys(BATCH_FIELDS)) fillBatchField(id, []);
 }
 
 async function loadDashboard() {
@@ -1136,10 +1041,7 @@ async function loadDashboard() {
     data = result;
   }
 
-  populateInspectionBatches();
-  populateSplitBatches();
-  populateRecallBatches();
-  populateCustodyBatches();
+  populateBatchFields();
   renderSynced(data.chain);
   renderPanel();
 }
@@ -1155,27 +1057,15 @@ export function renderForSession(next) {
     !session || !next || session.address !== next.address ||
     session.roles.join() !== next.roles.join() || session.organization !== next.organization;
   session = signedIn ? next : null;
+  // A different wallet, or new roles, starts over: nothing from the last
+  // session's dashboard may linger in the tables or the Batch ID lists.
   if (changed) {
-  loadRun++;
-  backfilled = false;
-  data = null;
-  tableState.clear();
-
-  const batchFields = [
-    "inspectBatchId",
-    "splitBatchId",
-    "recallBatchId",
-    "custodyBatchId",
-    "receiveBatchId",
-    "closeBatchId"
-  ];
-
-  for (const id of batchFields) {
-    $(id).replaceChildren(
-      new Option("No eligible batches available", "")
-    );
+    loadRun++;
+    backfilled = false;
+    data = null;
+    tableState.clear();
+    clearBatchFields();
   }
-}
   // data-live survives a task switch. The work view hides the card that
   // isn't open, then shows this one again when Overview is the task.
   function markLive(el, on) {
@@ -1184,13 +1074,8 @@ export function renderForSession(next) {
   }
   markLive(dashboard, signedIn && next.roles.length > 0);
   markLive(onboarding, signedIn && next.roles.length === 0);
-  if (!signedIn) {
-    loadRun++;
-    backfilled = false;
-    data = null;
-    tableState.clear();
-    return;
-  }
+  // Signing out always counts as changed, so the reset above has run.
+  if (!signedIn) return;
   // A custodian whose business doesn't split lots doesn't need the card.
   // The contract would still accept a split; this only trims the page.
   if (!custodyProfile().split) {
